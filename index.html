@@ -101,6 +101,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .ban span{display:inline-block;margin-top:8px;font-weight:800;font-size:17px;background:var(--pill);padding:6px 16px;border-radius:999px}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 </style>
+<style>
+.upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;gap:10px;align-items:center;background:var(--card);padding:8px 8px 8px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-weight:800;font-size:15px;white-space:nowrap}
+.upd[hidden]{display:none}
+.upd button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--mango);color:#3b1d02;font:800 15px Nunito,sans-serif;cursor:pointer}
+</style>
+<div class="upd" id="upd" hidden role="status">New version ready<button id="updGo">Reload</button></div>
 <div class="ban" id="ban" hidden><em id="banZ"></em><b id="banT">Level 1</b><span id="banS">5 swings in 24 seconds</span></div>
 
 <div class="ov" id="menu">
@@ -438,13 +444,13 @@ function gameOver(){
   else if(next)nudge=(next.at-bananas)+' more for '+next.n;
   $('nudge').textContent=nudge;
   $('over').hidden=false;$('hud').hidden=true;$('ban').hidden=true;
-  postScore().then(showRank);showRank();
+  postScore().then(showRank);showRank();updToast();
   setTimeout(()=>$('again').focus(),50);
 }
 function start(){
   reason='croc';reset();
   for(const id of ['menu','over','board'])$(id).hidden=true;$('hud').hidden=false;
-  beep(520,.12,'triangle',780);
+  beep(520,.12,'triangle',780);$('upd').hidden=true;
 }
 
 // ---------- leaderboard ----------
@@ -780,23 +786,33 @@ $('start').addEventListener('click',()=>{saveName();start()});
 $('again').addEventListener('click',start);
 $('oMenu').addEventListener('click',toMenu);
 let prev='play';
+// ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
+const VERSION='2026.12.07-6';
+let updateReady=false;
+function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
+async function checkUpdate(){
+  if(location.protocol==='file:')return;
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==VERSION){updateReady=true;updToast()}}catch(e){}
+}
+$('updGo').addEventListener('click',()=>location.reload());
 function pause(){
   if(state!=='play')return;
   prev=state;state='paused';
   $('pInfo').textContent='Level '+level+' · '+bananas+(bananas===1?' banana':' bananas')+' · '+Math.ceil(timeLeft)+'s left';
-  $('paused').hidden=false;$('resume').focus();
+  $('paused').hidden=false;$('resume').focus();updToast();
 }
-function resume(){if(state!=='paused')return;state=prev;$('paused').hidden=true}
+function resume(){if(state!=='paused')return;state=prev;$('paused').hidden=true;updToast()}
 function toMenu(){
   reset();state='menu';banT=0;
   for(const id of ['paused','over','board','ban','hud'])$(id).hidden=true;
-  showMenu();
+  showMenu();updToast();
 }
 $('pause').addEventListener('click',pause);
 $('resume').addEventListener('click',resume);
 $('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();start()});
 $('pExit').addEventListener('click',()=>{if(recordRun())postScore();toMenu()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else checkUpdate()});
+checkUpdate();
 function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on'}
 muteLbl();
 $('toBoard').addEventListener('click',()=>{saveName();boardFrom='menu';$('menu').hidden=true;openBoard()});

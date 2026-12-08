@@ -1,0 +1,40 @@
+// Starts the leaderboard server on a spare port with a temp data folder and exercises its API.
+'use strict';
+const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'croc-lb-'));
+const PORT = 18000 + Math.floor(Math.random() * 1000);
+const B = `http://127.0.0.1:${PORT}`;
+const ORIGIN = 'https://876lab.github.io';
+const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
+  env: { ...process.env, PORT, DATA_DIR: dir, ADMIN_TOKEN: 'test-admin', ALLOWED_ORIGINS: ORIGIN }, stdio: 'ignore' });
+const checks = [];
+const check = (ok, msg) => { checks.push(ok); if (!ok) console.log('  FAIL ' + msg); };
+const post = (body, raw) => fetch(B + '/scores', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: raw ?? JSON.stringify(body) });
+(async () => {
+  for (let i = 0; i < 40; i++) { try { await fetch(B + '/health'); break; } catch (e) { await new Promise(r => setTimeout(r, 100)); } }
+  const a = 'a'.repeat(20), b = 'b'.repeat(20);
+  let r = await (await post({ player: a, name: 'Kemar <b>', bananas: 120, level: 12 })).json();
+  check(r.rank === 1 && r.best.name === 'Kemar b', 'first score ranks 1 and name is cleaned');
+  await post({ player: b, name: 'Tash', bananas: 200, level: 15 });
+  r = await (await post({ player: a, name: 'Kemar J', bananas: 50, level: 4 })).json();
+  check(r.best.bananas === 120 && r.best.name === 'Kemar J' && r.rank === 2, 'a lower run keeps the best score but renames');
+  check((await post({ player: 'c'.repeat(20), name: 'X', bananas: 99999, level: 2 })).status === 400, 'impossible scores are refused');
+  check((await post(null, 'nope')).status === 400, 'bad JSON is refused');
+  const res = await fetch(B + '/scores', { headers: { Origin: ORIGIN } });
+  const list = await res.json();
+  check(res.headers.get('access-control-allow-origin') === ORIGIN, 'CORS allows the game site');
+  check(list.scores.length === 2 && list.scores[0].name === 'Tash', 'board is sorted by bananas');
+  const id = list.scores[0].id;
+  check((await fetch(B + '/scores/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer nope' } })).status === 401, 'delete needs the admin token');
+  check((await (await fetch(B + '/scores/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer test-admin' } })).json()).deleted === true, 'admin can delete a score');
+  await new Promise(r => setTimeout(r, 500));
+  check(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, 'scores.json'), 'utf8')).players).length === 1, 'scores are saved to disk');
+})().catch(e => check(false, String(e))).finally(() => {
+  srv.kill(); fs.rmSync(dir, { recursive: true, force: true });
+  const bad = checks.filter(c => !c).length;
+  console.log(`server: ${checks.length - bad}/${checks.length} passed`);
+  process.exit(bad ? 1 : 0);
+});

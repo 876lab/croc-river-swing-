@@ -1,0 +1,84 @@
+// Runs the game's own script headlessly (no browser) with a bot player.
+// Checks: the script loads, every zone draws, vines stay reachable, levels advance,
+// runs end cleanly (chomp / time / win) and scores are recorded.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+let js = scripts[scripts.length - 1].trim();
+if (!js.endsWith('}')) throw new Error('Game script should be wrapped in { }');
+const BOOT = "requestAnimationFrame(loop);initDb();";
+if (!js.includes(BOOT)) throw new Error('Boot line changed: update tests/logic.js');
+js = js.slice(0, -1).replace(BOOT, '');
+
+const mk = () => ({ textContent: '', innerHTML: '', hidden: false, style: {}, offsetWidth: 0, className: '', value: '',
+  classList: { toggle() {}, remove() {}, add() {} }, focus() {}, blur() {}, addEventListener() {}, setAttribute() {}, append() {},
+  getContext() { return new Proxy({}, { get: (o, k) => k in o ? o[k] : (() => ({ addColorStop() {} })), set: (o, k, v) => (o[k] = v, true) }); } });
+const ids = {};
+const timers = [];
+const sandbox = {
+  document: { getElementById: i => ids[i] || (ids[i] = mk()), createElement: () => mk(), addEventListener() {} },
+  innerWidth: 390, innerHeight: 760, devicePixelRatio: 2, addEventListener() {}, matchMedia: () => ({ matches: false }),
+  localStorage: { _: {}, getItem(k) { return this._[k] ?? null; }, setItem(k, v) { this._[k] = String(v); } },
+  setTimeout: f => { timers.push(f); return 0; }, requestAnimationFrame: () => 0, performance: { now: () => 0 },
+  crypto: require('crypto').webcrypto, console, Math, JSON, Date, Promise, Array, Object, String, Number, Proxy, Error, Map, Set, Buffer,
+};
+sandbox.window = sandbox; sandbox.top = sandbox;
+
+const checks = [];
+const check = (ok, msg) => { checks.push([ok, msg]); if (!ok) console.log('  FAIL ' + msg); };
+
+const harness = `
+const dt=1/60,out={};
+const flush=()=>{while(__timers.length)__timers.shift()()};
+// every zone draws without errors
+start();for(let z=0;z<10;z++){Z=ZONES[z];for(let f=0;f<90;f++){update(dt);render()}}
+out.zones=true;
+// vines generated at the hardest level are reachable
+let low=1;LK=1.2;for(let i=0;i<60;i++){const p={x:0,L:rnd(150,250),A:rnd(.5,.85),ph:0,w:TAU/rnd(1.3,2.6)};const [v,r]=makeVine(p,28);low=Math.min(low,r.frac)}
+out.minWindow=low;
+// bot plays: releases when its prediction says the catch will land
+function bot(maxSeconds){
+  for(let f=0;f<60*maxSeconds&&state!=='over';f++){
+    if(state==='play'&&mon.on>=0){
+      const v=vines[mon.on],nv=vines[mon.on+1];
+      let [vx,vy]=launch(mon.r,ang(v),angV(v)),x=mon.x,y=mon.y,ph=v.ph,ok=false;
+      for(let k=1;k<150;k++){vy+=G*dt;x+=vx*dt;y+=vy*dt;ph+=v.w*dt;if(grabAt(nv.x,nv.L,nv.A*Math.sin(ph+Math.PI),x,y)>=0){ok=true;break}}
+      const lock=Math.abs(Math.atan2(Math.sin(v.ph+Math.PI-nv.ph),Math.cos(v.ph+Math.PI-nv.ph)))<.1;
+      if(ok&&lock&&Math.random()<.35)release();
+    }
+    update(dt);render();
+    if((state==='dying'||state==='won')&&__timers.length)flush();
+  }
+}
+startZone=0;start();bot(400);out.run1={level,bananas,state,reason};
+// pause freezes the timer
+startZone=0;start();for(let f=0;f<60;f++)update(dt);const before=timeLeft;pause();for(let f=0;f<120;f++){if(state!=='paused')update(dt)}out.pauseHeld=Math.abs(timeLeft-before)<1e-9&&state==='paused';resume();out.resumed=state==='play';
+// running out of time ends the run
+timeLeft=.01;for(let f=0;f<600&&state!=='over';f++){update(dt);if(__timers.length&&state==='dying')flush()}out.timeUp={state,reason};
+// clearing level 99 wins
+startZone=9;start();level=99;goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);for(let f=0;f<200;f++){update(dt);render()}flush();out.win={state,reason};
+out.runs=runs.length;out.bestN=bestN;
+__out(out);
+`;
+let result;
+sandbox.__timers = timers;
+sandbox.__out = o => { result = o; };
+const vm = require('vm');
+try { vm.runInNewContext(js + harness + '\n}', sandbox, { timeout: 120000 }); }
+catch (e) { console.log('  FAIL script threw: ' + (e && e.stack || e)); process.exit(1); }
+
+check(result && result.zones, 'all 10 zones draw');
+check(result.minWindow >= 0.07, 'hardest vines leave a fair timing window (min ' + result.minWindow.toFixed(2) + ')');
+check(result.run1.level >= 2, 'bot clears at least one level (reached ' + result.run1.level + ')');
+check(result.run1.state === 'over', 'run ends on the results screen');
+check(result.pauseHeld, 'pause freezes the timer');
+check(result.resumed, 'resume returns to play');
+check(result.timeUp.state === 'over' && result.timeUp.reason === 'time', "time running out ends the run as Time's up");
+check(result.win.state === 'over' && result.win.reason === 'win', 'clearing level 99 shows the win screen');
+check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
+
+const bad = checks.filter(c => !c[0]).length;
+console.log(`logic: ${checks.length - bad}/${checks.length} passed`);
+process.exit(bad ? 1 : 0);
