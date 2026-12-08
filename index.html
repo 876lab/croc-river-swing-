@@ -95,9 +95,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b86d00}
 .ghost{min-height:44px;padding:0 18px;border:2px solid rgba(255,248,230,.35);border-radius:999px;background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.ban{position:fixed;left:0;right:0;top:30%;text-align:center;z-index:2;pointer-events:none;animation:pop .35s cubic-bezier(.2,1.6,.4,1);padding:0 16px}
+.ban{position:fixed;left:0;right:0;bottom:14%;text-align:center;z-index:2;pointer-events:none;animation:pop .3s cubic-bezier(.2,1.6,.4,1);padding:0 16px}
 .ban em{display:block;font-style:normal;font-weight:800;font-size:16px;color:#fff8e6;text-shadow:0 2px 6px rgba(0,0,0,.6);margin-bottom:4px}
-.ban b{display:block;font-size:clamp(44px,13vw,66px);color:var(--mango);text-shadow:0 4px 0 #7a3d0b,0 10px 24px rgba(0,0,0,.45)}
+.ban b{display:block;font-size:clamp(36px,10vw,52px);color:var(--mango);text-shadow:0 4px 0 #7a3d0b,0 10px 24px rgba(0,0,0,.45)}
 .ban span{display:inline-block;margin-top:8px;font-weight:800;font-size:17px;background:var(--pill);padding:6px 16px;border-radius:999px}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 </style>
@@ -285,7 +285,7 @@ function setLevel(first){
   $('banT').textContent=level===99?'Final level!':'Level '+level;
   $('banS').textContent=goal+' swings in '+timeLeft+' seconds';
   const b=$('ban');b.hidden=true;void b.offsetWidth;b.hidden=false;
-  banT=zoneChange?2.2:1.5;state='banner';hud();
+  banT=zoneChange?1.8:1.2;state='play';hud();
 }
 function hud(){
   $('sw').innerHTML=swings+'<small> / '+goal+'</small>';
@@ -326,7 +326,7 @@ function stepVines(dt){
 }
 function update(dt){
   t+=dt;stepVines(dt);
-  if(state==='banner'){banT-=dt;if(banT<=0){state='play';$('ban').hidden=true}}
+  if(banT>0){banT-=dt;if(banT<=0)$('ban').hidden=true}
   if(state==='play'){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;timeUp()}}
   if(mon.on>=0){
     const v=vines[mon.on],a=ang(v);
@@ -356,7 +356,7 @@ function update(dt){
       if(n.got)continue;const ny=AY+n.dy;
       if(Math.hypot(n.x-mon.x,ny-mon.y)<36||Math.hypot(n.x-bx,ny-by)<36){
         n.got=true;const worth=n.gold?5:1;bananas+=worth;
-        if(state==='play'||state==='banner')timeLeft+=n.gold?5:2;
+        if(state==='play')timeLeft+=n.gold?5:2;
         addFloat(n.gold?'Golden +5!':'+2s',n.x,ny-20,'#ffd23f');burst(n.x,ny,n.gold?24:12,'#ffd23f',260);
         beep(n.gold?1200:990,.12,'sine',n.gold?2000:1500,.12);hud();
       }
@@ -629,7 +629,7 @@ function drawVine(v,i){
   for(let d=34;d<v.L-10;d+=34){const side=(d/34)%2?1:-1;leaf(x+d*dx+side*7,AY+d*dy,9,'#3f9a45',a+side*.9)}
   ctx.fillStyle='#3e2715';ctx.beginPath();ctx.arc(x,AY,6,0,TAU);ctx.fill();
   const target=mon.on>=0?mon.on+1:mon.from+1;
-  if(i===target&&(state==='play'||state==='banner')){
+  if(i===target&&state==='play'){
     const pulse=.5+.5*Math.sin(t*6);
     ctx.strokeStyle=`rgba(255,176,46,${.45+.4*pulse})`;ctx.lineWidth=5;
     ctx.beginPath();ctx.moveTo(x+v.L*.84*dx,AY+v.L*.84*dy);ctx.lineTo(tx,ty);ctx.stroke();
