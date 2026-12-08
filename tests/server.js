@@ -9,7 +9,7 @@ const PORT = 18000 + Math.floor(Math.random() * 1000);
 const B = `http://127.0.0.1:${PORT}`;
 const ORIGIN = 'https://876lab.github.io';
 const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'server.js')], {
-  env: { ...process.env, PORT, DATA_DIR: dir, ADMIN_TOKEN: 'test-admin', ALLOWED_ORIGINS: ORIGIN }, stdio: 'ignore' });
+  env: { ...process.env, PORT, DATA_DIR: dir, ADMIN_TOKEN: 'test-admin', STATS_KEY: 'test-stats', ALLOWED_ORIGINS: ORIGIN }, stdio: 'ignore' });
 const checks = [];
 const check = (ok, msg) => { checks.push(ok); if (!ok) console.log('  FAIL ' + msg); };
 const post = (body, raw) => fetch(B + '/scores', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: raw ?? JSON.stringify(body) });
@@ -35,9 +35,23 @@ const post = (body, raw) => fetch(B + '/scores', { method: 'POST', headers: { 'C
   const nb = await (await fetch(B + '/scores')).json();
   check(hc.scores.length === 1 && hc.scores[0].bananas === 77, 'hardcore has its own board');
   check(nb.scores.every(x => x.bananas !== 77), 'hardcore scores stay off the normal board');
+  // anonymous play counting
+  const ev = (device, type, extra) => fetch(B + '/event', { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: ORIGIN }, body: JSON.stringify({ device, type, ...extra }) });
+  const d1 = 'd'.repeat(20), d2 = 'e'.repeat(20);
+  check((await ev(d1, 'open')).status === 204, 'play events are accepted');
+  await ev(d1, 'run'); await ev(d1, 'end', { level: 12 }); await ev(d2, 'open'); await ev(d2, 'run', { mode: 'hc' }); await ev(d1, 'run');
+  check((await ev('short', 'open')).status === 400, 'bad events are refused');
+  check((await fetch(B + '/stats?key=wrong')).status === 401, 'stats page needs the key');
+  const st = await (await fetch(B + '/stats?key=test-stats&format=json')).json();
+  check(st.today.players === 2 && st.today.new === 2 && st.today.runs === 3 && st.allTime.players === 2, 'stats count players and runs (' + JSON.stringify(st.today) + ')');
+  check(st.endsByZone[1] === 1, 'stats record where runs end');
+  const page = await (await fetch(B + '/stats?key=test-stats')).text();
+  check(/players today/.test(page), 'stats page renders');
   await new Promise(r => setTimeout(r, 500));
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'scores.json'), 'utf8'));
   check(Object.keys(saved.players).length === 1 && Object.keys(saved.hc).length === 1, 'both boards are saved to disk');
+  await new Promise(r => setTimeout(r, 2200));
+  check(fs.existsSync(path.join(dir, 'stats.json')), 'stats are saved to disk');
 })().catch(e => check(false, String(e))).finally(() => {
   srv.kill(); fs.rmSync(dir, { recursive: true, force: true });
   const bad = checks.filter(c => !c).length;

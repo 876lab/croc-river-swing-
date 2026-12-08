@@ -49,6 +49,7 @@ if [ ! -f "$ENVF" ]; then
 else
   sed -i "s#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=$ORIGINS#" "$ENVF"
 fi
+grep -q '^STATS_KEY=' "$ENVF" || echo "STATS_KEY=$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)" >> "$ENVF"
 chmod 600 "$ENVF"
 
 cat > /etc/systemd/system/croc-leaderboard.service <<EOF
@@ -184,5 +185,8 @@ else
   echo "The service is installed but https://$DOMAIN isn't answering yet."
   echo "Check that the DigitalOcean cloud firewall allows inbound ports 80 and 443, then: sudo journalctl -u caddy -n 50"
 fi
+SK="$(grep '^STATS_KEY=' "$ENVF" | cut -d= -f2)"
+if [ "$IPOK" = 1 ]; then SBASE="https://$IP"; else SBASE="https://$DOMAIN"; fi
+printf '\n\033[1;33mYour private player stats page (bookmark it, keep it to yourself):\033[0m\n%s/stats?key=%s\n\n' "$SBASE" "$SK"
 echo "Admin token (to delete a score) is in $ENVF"
 echo "Delete a score:  curl -X DELETE -H \"Authorization: Bearer \$TOKEN\" https://$DOMAIN/scores/<id>"

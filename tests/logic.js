@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 let js = scripts[scripts.length - 1].trim();
 if (!js.endsWith('}')) throw new Error('Game script should be wrapped in { }');
-const BOOT = "requestAnimationFrame(loop);initDb();";
+const BOOT = "requestAnimationFrame(loop);initDb();track('open');";
 if (!js.includes(BOOT)) throw new Error('Boot line changed: update tests/logic.js');
 js = js.slice(0, -1).replace(BOOT, '');
 
@@ -69,6 +69,12 @@ timeLeft=.01;for(let f=0;f<600&&state!=='over';f++){update(dt);if(__timers.lengt
 // time up can never leave Mango hanging: even if he grabs a vine in that same moment, the run ends
 startZone=0;start();for(let f=0;f<30;f++)update(dt);timeLeft=.001;update(dt);mon.on=1;mon.from=0;mon.r=vines[1].L*.9;
 for(let f=0;f<60*8&&state!=='over';f++){update(dt);if(__timers.length&&(state==='dying'||state==='timeup'))flush()}out.timeUpStuck={state,reason};
+// Banana Frenzy: 6 perfects in a row -> 8 s of double bananas, magnet and +5 s
+startZone=0;start();for(let f=0;f<10;f++)update(dt);
+for(let k=0;k<6;k++){const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}
+const tBefore=timeLeft;out.frenzy={on:frenzyT>0,streak};
+update(dt);const b0=bananas;nanas=[];nanas.push({x:mon.x+120,dy:mon.y-AY+30,got:false,bob:0,gold:false});for(let f=0;f<60;f++)update(dt);
+out.frenzy.got=bananas-b0;out.frenzy.pf=document.getElementById('pf').textContent;
 // clearing level 99 wins
 startZone=9;start();level=99;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);for(let f=0;f<200;f++){update(dt);render()}flush();out.win={state,reason};
 // tries: two failures in your newest zone drop you back one zone; earlier zones and zone 1 never cost tries
@@ -106,6 +112,8 @@ check(result.pauseHeld, 'pause freezes the timer');
 check(result.resumed, 'resume returns to play');
 check(result.timeUp.state === 'over' && result.timeUp.reason === 'time', "time running out ends the run as Time's up");
 check(result.timeUpStuck.state === 'over' && result.timeUpStuck.reason === 'time', 'time up always reaches the results screen, even if Mango grabs a vine (' + JSON.stringify(result.timeUpStuck) + ')');
+check(result.frenzy.on && result.frenzy.streak === 0, 'six perfect catches start Banana Frenzy');
+check(result.frenzy.got === 2, 'during Frenzy the magnet pulls in a banana and it counts double (' + JSON.stringify(result.frenzy) + ')');
 check(result.win.state === 'over' && result.win.reason === 'win', 'clearing level 99 shows the win screen');
 check(result.try1.tries === 1 && result.try1.unlocked === 3 && /1 try left/.test(result.try1.msg), 'first failure in the newest zone leaves 1 try (' + JSON.stringify(result.try1) + ')');
 check(result.try2.unlocked === 2 && result.try2.startZone === 2 && /Back to Zone 3/.test(result.try2.msg), 'second failure drops back one zone (' + JSON.stringify(result.try2) + ')');

@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+- Banana Frenzy (players asked for a reward for perfect streaks): 6 perfect catches in a row gives 8 seconds of double bananas, a banana magnet, a gold glow on Mango and +5 seconds. A "Perfect 4/6" counter under the swing goal shows how close you are.
+- Anonymous play counting on the leaderboard server: the game sends "open", "run" and "end" (with the level reached), tagged with a random id per phone and no personal info. The owner sees players today, this week, this month and ever, new vs returning, runs, and where runs end, on a private page (/stats?key=…). The menu says plays are counted anonymously.
+
 - Leaderboard reachable from more networks: the server also answers at https://157.245.98.232 (Let's Encrypt's free 6-day IP certificate, renewed by Caddy), because some Wi-Fi networks block sslip.io names. The game tries both addresses and uses whichever answers.
 
 - Lost runs recovered: once per visit, if this device's best saved run beats what the leaderboard has for you, it's sent automatically (no duplicates).
