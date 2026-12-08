@@ -67,6 +67,12 @@ startZone=0;start();for(let f=0;f<60;f++)update(dt);const before=timeLeft;pause(
 timeLeft=.01;for(let f=0;f<600&&state!=='over';f++){update(dt);if(__timers.length&&state==='dying')flush()}out.timeUp={state,reason};
 // clearing level 99 wins
 startZone=9;start();level=99;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);for(let f=0;f<200;f++){update(dt);render()}flush();out.win={state,reason};
+// tries: two failures in your newest zone drop you back one zone; earlier zones and zone 1 never cost tries
+const die=()=>{timeLeft=.01;for(let f=0;f<900&&state!=='over';f++){update(dt);if(__timers.length)flush()}};
+unlocked=3;triesZone=3;tries=triesMax=2;saveTries();startZone=3;start();die();out.try1={tries,unlocked,msg:document.getElementById('trl').innerHTML};
+start();die();out.try2={tries,unlocked,startZone,msg:document.getElementById('trl').textContent};
+startZone=0;start();die();out.tryZone1={tries,unlocked};
+startZone=2;start();level=30;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);out.cleanBonus={unlocked,tries};
 out.runs=runs.length;out.bestN=bestN;
 __out(out);
 `;
@@ -93,6 +99,10 @@ check(result.pauseHeld, 'pause freezes the timer');
 check(result.resumed, 'resume returns to play');
 check(result.timeUp.state === 'over' && result.timeUp.reason === 'time', "time running out ends the run as Time's up");
 check(result.win.state === 'over' && result.win.reason === 'win', 'clearing level 99 shows the win screen');
+check(result.try1.tries === 1 && result.try1.unlocked === 3 && /1 try left/.test(result.try1.msg), 'first failure in the newest zone leaves 1 try (' + JSON.stringify(result.try1) + ')');
+check(result.try2.unlocked === 2 && result.try2.startZone === 2 && /Back to Zone 3/.test(result.try2.msg), 'second failure drops back one zone (' + JSON.stringify(result.try2) + ')');
+check(result.tryZone1.unlocked === 2 && result.tryZone1.tries === 2, 'failing an earlier zone costs no tries');
+check(result.cleanBonus.unlocked === 3 && result.cleanBonus.tries === 3, 'clearing a zone without failing gives 3 tries in the next');
 check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
 
 const bad = checks.filter(c => !c[0]).length;

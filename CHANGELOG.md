@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08
+
+- Two tries per new zone: fail twice in your newest zone and you drop back one zone (zone 1 has no limit). Clearing a zone without failing gives 3 tries in the next one. Leaving mid-run in your newest zone uses a try, so quitting before a fall doesn't dodge it. Hearts show your tries on the zone picker, in the level pill and on the results screen.
+
 ## 2026-12-07 (later): the jungle fights back
 
 - Story: King Snapjaw stole the Golden Banana; Mango swings 99 levels to win it back. Shown on the menu, the zone banners and the ending.

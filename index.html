@@ -119,6 +119,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 11V5a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.6 2.3L18 18a3 3 0 0 1-3 3h-3a4 4 0 0 1-3.2-1.6L5 15"/></svg>Tap to let go, fly, grab the next vine</li>
       <li><svg><use href="#clock"/></svg>Hit the swing goal before time runs out</li>
       <li><svg><use href="#nana"/></svg>Bananas are your score and +2 seconds each</li>
+      <li><svg viewBox="0 0 24 24" fill="#ff8f7a"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>New zone? You get 2 tries. Fail both and you drop back a zone</li>
     </ul>
     <div class="name"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" spellcheck="false"></div>
     <div class="zones" id="zones" role="group" aria-label="Start zone"></div>
@@ -137,6 +138,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .stats b{display:block;font-family:'Luckiest Guy',Nunito,sans-serif;font-weight:400;font-size:30px;line-height:1}
 .stats span{font-size:13px;font-weight:800;opacity:.85}
 .nudge{font-weight:800;font-size:16px;color:var(--mango);margin:10px 0 2px;min-height:24px}
+.trl{font-weight:800;font-size:16px;margin:2px 0}
+.trl b{color:#ff8f7a;font-weight:800;letter-spacing:2px}
+.trl.out{color:#ff8f7a}
+.zones small{display:block;font-size:11px;line-height:1;color:#ff8f7a;letter-spacing:1px}
 .rank{font-weight:700;font-size:14px;opacity:.9;min-height:21px}
 .new{display:inline-block;background:#ff6b4a;color:#fff;font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;margin-top:4px}
 .new[hidden]{display:none}
@@ -168,6 +173,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="new" id="newb" hidden>New best!</div>
     <div class="stats"><div><b id="fl">1</b><span>Level</span></div><div><b id="fb">0</b><span>Best bananas</span></div><div><b id="fbl">1</b><span>Best level</span></div></div>
     <div class="nudge" id="nudge"></div>
+    <div class="trl" id="trl"></div>
     <div class="rank" id="rk"></div>
     <div class="row"><button class="btn" id="again">Swing again</button></div>
     <div class="row"><button class="ghost" id="oBoard">Leaderboard</button><button class="ghost" id="oMenu">Main menu</button></div>
@@ -286,6 +292,22 @@ let Z=ZONES[0];
 const store={get(k,d){try{const v=localStorage.getItem('crocSwing.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('crocSwing.'+k,JSON.stringify(v))}catch(e){}}};
 let bestN=store.get('bestBananas',0),bestL=store.get('bestLevel',1),unlocked=store.get('zone',0),runs=store.get('runs',[]);
 muted=store.get('mute',false);startZone=Math.min(store.get('startZone',0),unlocked);
+// Two tries for your newest zone (three if you cleared the zone before it without failing).
+// Run out and you drop back one zone. Zone 1 has no limit.
+let tries=store.get('tries',2),triesMax=store.get('triesMax',2),triesZone=store.get('triesZone',unlocked),tryResult=null;
+if(triesZone!==unlocked){tries=triesMax=2;triesZone=unlocked}
+function saveTries(){store.set('tries',tries);store.set('triesMax',triesMax);store.set('triesZone',triesZone);store.set('zone',unlocked)}
+const onFrontier=()=>unlocked>0&&zoneOf(level)===unlocked;
+const hearts=n=>'♥'.repeat(Math.max(0,n));
+// a run that ends, or is abandoned, in your newest zone spends a try
+function useTry(){
+  tryResult=null;
+  if(!onFrontier())return;
+  tries--;
+  if(tries<=0){unlocked--;triesZone=unlocked;tries=triesMax=2;startZone=Math.min(startZone,unlocked);store.set('startZone',startZone);tryResult={dropped:true,zone:unlocked}}
+  else tryResult={left:tries,zone:unlocked};
+  saveTries();
+}
 let myName=store.get('name','')||('Monkey '+Math.floor(rnd(100,999)));store.set('name',myName);
 $('nm').value=myName;
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
@@ -335,12 +357,12 @@ function reset(){
 }
 function setLevel(first){
   const nz=zoneOf(level),zoneChange=first||ZONES[nz]!==Z;Z=ZONES[nz];
-  if(nz>unlocked){unlocked=nz;store.set('zone',unlocked)}
+  if(nz>unlocked){const clean=tries>=triesMax;unlocked=triesZone=nz;tries=triesMax=clean?3:2;saveTries()}
   goal=goalOf(level);swings=0;timeLeft=timeOf(level);
   const bl=isBoss(level);
   boss=bl?{phase:'idle',next:2.4,t:0,x:0,top:0,hit:false,king:level===99}:null;
-  $('lvl').textContent='Level '+level+' / 99';
-  $('banZ').textContent=bl?(level===99?'Final boss':'Boss level'):zoneChange?'Zone '+(nz+1)+': '+Z.n:'';
+  $('lvl').textContent='Level '+level+' / 99'+(onFrontier()?' '+hearts(tries):'');
+  $('banZ').textContent=bl?(level===99?'Final boss':'Boss level'):zoneChange?'Zone '+(nz+1)+': '+Z.n+(onFrontier()?' · '+tries+' tries':''):'';
   $('banT').textContent=level===99?'King Snapjaw!':bl?'Snapjaw’s guard!':'Level '+level;
   $('banS').textContent=goal+' swings in '+timeLeft+' seconds';
   const tip=bl?'The croc leaps where you hang. Watch for bubbles and keep moving!':zoneChange?Z.tip:'';
@@ -634,6 +656,11 @@ function recordRun(){
 }
 function gameOver(){
   const won=reason==='win';state='over';
+  if(!won)useTry();
+  const tl=$('trl');tl.className='trl'+(tryResult&&tryResult.dropped?' out':'');
+  if(tryResult&&tryResult.dropped)tl.textContent='Out of tries! Back to Zone '+(tryResult.zone+1)+': '+ZONES[tryResult.zone].n;
+  else if(tryResult)tl.innerHTML='<b>'+hearts(tryResult.left)+'</b> '+tryResult.left+(tryResult.left===1?' try':' tries')+' left in '+ZONES[tryResult.zone].n;
+  else tl.textContent='';
   const newBest=recordRun();
   const m=medalFor(bananas);drawMedal(m);
   const oT=$('oT');oT.className=won?'win':'';
@@ -758,12 +785,12 @@ function renderZones(){
     const b=document.createElement('button');b.type='button';
     const locked=i>unlocked;b.disabled=locked;b.setAttribute('aria-pressed',i===startZone);
     b.setAttribute('aria-label',locked?'Zone '+(i+1)+' locked':'Start at zone '+(i+1)+', '+zz.n);
-    if(locked)b.innerHTML='<svg><use href="#lock"/></svg>';else b.textContent=i+1;
+    if(locked)b.innerHTML='<svg><use href="#lock"/></svg>';else if(i===unlocked&&i>0)b.innerHTML='<span>'+(i+1)+'<small>'+hearts(tries)+'</small></span>';else b.textContent=i+1;
     b.addEventListener('click',()=>{startZone=i;store.set('startZone',i);renderZones()});
     z.append(b);
   });
   const zz=ZONES[startZone];
-  $('zl').textContent='Zone '+(startZone+1)+': '+zz.n+' · starts at level '+(startZone*10+1);
+  $('zl').textContent='Zone '+(startZone+1)+': '+zz.n+' · starts at level '+(startZone*10+1)+(startZone===unlocked&&unlocked>0?' · '+tries+(tries===1?' try':' tries')+' left':'');
 }
 function saveName(){
   const v=$('nm').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,14);
@@ -1098,7 +1125,7 @@ $('oMenu').addEventListener('click',toMenu);
 let prev='play',stopped=false;
 // Web pages can't close themselves on phones, so Quit saves, stops everything and explains how to close.
 function quitGame(){
-  if(['play','paused','timeup'].includes(state)&&bananas>0){if(recordRun())postScore()}
+  if(['play','paused','timeup'].includes(state)){if(bananas>0&&recordRun())postScore();useTry()}
   for(const id of ['menu','over','board','paused','hud','ban','upd'])$(id).hidden=true;
   state='quit';stopped=true;
   try{ac&&ac.suspend()}catch(e){}
@@ -1111,7 +1138,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.07-8';
+const VERSION='2026.12.08-1';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -1122,7 +1149,7 @@ $('updGo').addEventListener('click',()=>location.reload());
 function pause(){
   if(state!=='play')return;
   prev=state;state='paused';
-  $('pInfo').textContent='Level '+level+' · '+bananas+(bananas===1?' banana':' bananas')+' · '+Math.ceil(timeLeft)+'s left';
+  $('pInfo').textContent='Level '+level+' · '+bananas+(bananas===1?' banana':' bananas')+' · '+Math.ceil(timeLeft)+'s left'+(onFrontier()?'. Leaving now uses 1 of your '+tries+(tries===1?' try.':' tries.'):'');
   $('paused').hidden=false;$('resume').focus();updToast();try{ac&&ac.suspend()}catch(e){}
 }
 function resume(){if(state!=='paused')return;state=prev;$('paused').hidden=true;updToast();try{ac&&ac.resume()}catch(e){}}
@@ -1133,8 +1160,8 @@ function toMenu(){
 }
 $('pause').addEventListener('click',pause);
 $('resume').addEventListener('click',resume);
-$('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();start()});
-$('pExit').addEventListener('click',()=>{if(recordRun())postScore();toMenu()});
+$('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();useTry();start()});
+$('pExit').addEventListener('click',()=>{if(recordRun())postScore();useTry();toMenu()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();try{ac&&ac.suspend()}catch(e){}}else{checkUpdate();if(ac&&state!=='paused'&&state!=='quit')try{ac.resume()}catch(e){}}});
 checkUpdate();
 function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on';for(const id of ['mus1','mus2'])$(id).textContent=musicOn?'Music on':'Music off'}
