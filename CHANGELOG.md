@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+- Leaderboard reachable from more networks: the server also answers at https://157.245.98.232 (Let's Encrypt's free 6-day IP certificate, renewed by Caddy), because some Wi-Fi networks block sslip.io names. The game tries both addresses and uses whichever answers.
+
 - Lost runs recovered: once per visit, if this device's best saved run beats what the leaderboard has for you, it's sent automatically (no duplicates).
 
 - Scores that can't be sent (no connection at game over) are kept and sent automatically on the next chance: when the leaderboard opens or refreshes, or when you come back to the game. The message now says why the leaderboard couldn't be reached.

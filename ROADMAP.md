@@ -14,7 +14,7 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - Hosting: GitHub Pages from `main` at https://876lab.github.io/croc-river-swing-/
 - Claude version: https://claude.ai/artifact/B5pZfASucWua7SLBJeQDrT (same index.html plus icon files). There, the leaderboard uses the artifact's own shared database, because the artifact cannot call outside servers.
 - Modes: Normal and Hardcore. Hardcore progress uses localStorage keys prefixed `crocSwing.hc.`, and its leaderboard is `hcscores/<viewer id>` in Claude and `board=hc` on the server.
-- Leaderboard server: live at https://157-245-98-232.sslip.io on the owner's DigitalOcean droplet (shared with Futures Radar; Caddy serves HTTPS and ufw allows ports 80/443).
+- Leaderboard server: live at https://157.245.98.232 and https://157-245-98-232.sslip.io (some Wi-Fi blocks sslip.io; the game uses whichever answers; `LB_APIS` in index.html) on the owner's DigitalOcean droplet (shared with Futures Radar; Caddy serves HTTPS and ufw allows ports 80/443).
 - Leaderboard: inside Claude it uses the artifact db (`scores/<viewer id>`). On GitHub it uses the server at `LB_API` in index.html. With no server it falls back to this device only.
 
 ## Binding rules
@@ -55,6 +55,8 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [ ] **Waiting for owner: "Supporter pack"** (no ads plus exclusive skins). Research payment options that work from Jamaica.
 
 ## Notes from runs
+
+- 2026-12-08: The owner's home Wi-Fi blocks sslip.io (mobile data works). Added the IP-address endpoint. If that ever fails, the lasting fix is a real domain (about US$10–15 a year, also needed later for AdSense).
 
 - 2026-12-08: The leaderboard server went live on the droplet and the GitHub version now posts to it. Fixed a setup.sh bug that quit silently when ports 80/443 were free.
 

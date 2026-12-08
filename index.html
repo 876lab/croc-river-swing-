@@ -714,7 +714,21 @@ function start(){
 // ---------- leaderboard ----------
 // Inside Claude: the artifact's shared db. Elsewhere (GitHub Pages): our own server at LB_API.
 // No server reachable: this device only. Normal and Hardcore have separate boards.
-const LB_API='https://157-245-98-232.sslip.io';
+// Same server, two addresses: some Wi-Fi networks block sslip.io names, so the bare IP comes first.
+const LB_APIS=['https://157.245.98.232','https://157-245-98-232.sslip.io'];
+const LB_API=LB_APIS[0]||'';
+let LB_BASE=null;
+// use whichever address answers first
+async function pickBase(){
+  LB_BASE=null;
+  try{
+    LB_BASE=await Promise.any(LB_APIS.map(async u=>{
+      const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),7000);
+      try{const r=await fetch(u+'/health',{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error(r.status);return u}finally{clearTimeout(tm)}
+    }));
+  }catch(e){}
+  return LB_BASE;
+}
 const COL={normal:'scores',hc:'hcscores'},BOARDS=['normal','hc'];
 let db=null,uid=null,dbState='loading',canPost=true,writing=Promise.resolve(),mode='local',view='normal';
 const board={normal:[],hc:[]},mine={normal:null,hc:null},mineLoaded={normal:false,hc:false};
@@ -745,8 +759,10 @@ async function initDb(){
   }catch(e){dbState='off';renderBoard()}
 }
 async function api(path,opt){
+  if(!LB_BASE&&!(await pickBase()))throw new TypeError('no connection');
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
-  try{const r=await fetch(LB_API+path,{...opt,signal:ctl.signal});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error||r.status),{status:r.status});return j}
+  try{const r=await fetch(LB_BASE+path,{...opt,signal:ctl.signal});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error||r.status),{status:r.status});return j}
+  catch(e){if(!e.status)LB_BASE=null;throw e} // network trouble: try both addresses again next time
   finally{clearTimeout(tm)}
 }
 let lbErr='';
@@ -1206,7 +1222,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-7';
+const VERSION='2026.12.08-8';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

@@ -8,6 +8,8 @@
 #   DOMAIN=scores.example.com   a domain whose DNS A record points at this droplet.
 #                               Without it the address is <your-ip>.sslip.io (free, no DNS setup).
 #   ALLOWED_ORIGINS=https://876lab.github.io   sites allowed to call the API.
+#   IP_CERT=0                   don't also serve https://<droplet-ip> (on by default; it helps players whose
+#                               Wi-Fi blocks sslip.io; uses Let's Encrypt's free 6-day IP certificates, renewed automatically).
 #
 # Safe to run again: it updates the code and restarts, keeping scores and the admin token.
 set -euo pipefail
@@ -78,11 +80,13 @@ curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null || { journalctl -u croc-lea
 echo "Service is running on 127.0.0.1:$PORT"
 
 say "Working out the public address"
+IP="$(curl -fsS --max-time 3 http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address 2>/dev/null || curl -fsS --max-time 5 https://api.ipify.org || true)"
 if [ -z "${DOMAIN:-}" ]; then
-  IP="$(curl -fsS --max-time 3 http://169.254.169.254/metadata/v1/interfaces/public/0/ipv4/address 2>/dev/null || curl -fsS --max-time 5 https://api.ipify.org)"
+  [ -n "$IP" ] || { echo "Couldn't work out this droplet's IP address. Run again with DOMAIN=your.domain"; exit 1; }
   DOMAIN="$(echo "$IP" | tr . -).sslip.io"
 fi
 echo "Address: https://$DOMAIN"
+[ "${IP_CERT:-1}" = 1 ] && [ -n "$IP" ] && echo "Also:    https://$IP"
 
 say "Setting up HTTPS"
 web_proc="$( { ss -ltnpH '( sport = :80 or sport = :443 )' 2>/dev/null | grep -o 'users:(("[^"]*' | sed 's/users:(("//' | sort -u | tr '\n' ' '; } || true )"
@@ -116,20 +120,37 @@ if ! command -v caddy >/dev/null; then
 fi
 
 CF=/etc/caddy/Caddyfile
-BLOCK="# croc-leaderboard begin
-$DOMAIN {
+SITE="$DOMAIN {
 	encode gzip
-	reverse_proxy 127.0.0.1:$PORT {
-		header_up X-Forwarded-For {remote_host}
+	reverse_proxy 127.0.0.1:$PORT
+}"
+# The bare IP address needs Let's Encrypt's short-lived profile (IP certificates are only issued that way).
+IPSITE="$IP {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
 	}
-}
+	encode gzip
+	reverse_proxy 127.0.0.1:$PORT
+}"
+if [ "${IP_CERT:-1}" = 1 ] && [ -n "$IP" ]; then BODY="$SITE
+$IPSITE"; else BODY="$SITE"; fi
+BLOCK="# croc-leaderboard begin
+$BODY
 # croc-leaderboard end"
 touch "$CF"
 # Replace our earlier block if present, keep everything else in the file.
 sed -i '/# croc-leaderboard begin/,/# croc-leaderboard end/d' "$CF"
 # A fresh Caddy install ships a demo ":80" site; drop it only if it's the untouched default.
 if grep -q '^:80 {' "$CF" && grep -q 'root \* /usr/share/caddy' "$CF" && [ "$(grep -cv '^\s*\(#.*\)\?$' "$CF")" -le 6 ]; then : > "$CF"; fi
+BASE="$(cat "$CF")"
 printf '%s\n' "$BLOCK" >> "$CF"
+if ! caddy validate --config "$CF" --adapter caddyfile >/dev/null 2>&1 && [ "$BODY" != "$SITE" ]; then
+  echo "This Caddy version can't do IP certificates; serving https://$DOMAIN only."
+  IP_CERT=0
+  printf '%s\n# croc-leaderboard begin\n%s\n# croc-leaderboard end\n' "$BASE" "$SITE" > "$CF"
+fi
 caddy validate --config "$CF" --adapter caddyfile >/dev/null
 systemctl enable caddy >/dev/null 2>&1
 systemctl reload caddy 2>/dev/null || systemctl restart caddy
@@ -145,7 +166,18 @@ for i in $(seq 1 20); do
   sleep 4
 done
 
+IPOK=0
+if [ "${IP_CERT:-1}" = 1 ] && [ -n "$IP" ]; then
+  say "Checking https://$IP/health (the IP certificate can take up to a minute)"
+  for i in $(seq 1 20); do
+    if curl -fsS --max-time 5 "https://$IP/health" >/dev/null 2>&1; then IPOK=1; break; fi
+    sleep 4
+  done
+fi
+
 echo
+if [ "$IPOK" = 1 ]; then printf '\033[1;32mIP address works too: https://%s\033[0m\n' "$IP"
+elif [ "${IP_CERT:-1}" = 1 ] && [ -n "$IP" ]; then echo "The IP address isn't answering over HTTPS yet (the game will use $DOMAIN). Details: sudo journalctl -u caddy -n 50"; fi
 if [ "${OK:-0}" = 1 ]; then
   printf '\033[1;32mDone! Leaderboard API: https://%s\033[0m\n' "$DOMAIN"
 else
