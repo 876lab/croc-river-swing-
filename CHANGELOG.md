@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+- The live leaderboard is on: the GitHub version posts scores to the DigitalOcean server (https://157-245-98-232.sslip.io), with Normal and Hardcore boards refreshing every 10 seconds while open.
+- Setup fix: setup.sh no longer quits silently when nothing else uses ports 80/443. Added server/install.sh, a one-line installer that can be typed without spaces.
+
 - Hardcore mode: the same game, but failing your newest zone twice sends you back to Zone 1. It has its own progress (Normal progress is never touched) and its own leaderboard, with Normal and Hardcore tabs. Switch modes on the menu; a red level label shows you're in Hardcore.
 - Leaderboard server: a second board for Hardcore (`board=hc`); old requests still go to the Normal board.
 

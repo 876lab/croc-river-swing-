@@ -709,7 +709,7 @@ function start(){
 // ---------- leaderboard ----------
 // Inside Claude: the artifact's shared db. Elsewhere (GitHub Pages): our own server at LB_API.
 // No server reachable: this device only. Normal and Hardcore have separate boards.
-const LB_API='';
+const LB_API='https://157-245-98-232.sslip.io';
 const COL={normal:'scores',hc:'hcscores'},BOARDS=['normal','hc'];
 let db=null,uid=null,dbState='loading',canPost=true,writing=Promise.resolve(),mode='local',view='normal';
 const board={normal:[],hc:[]},mine={normal:null,hc:null},mineLoaded={normal:false,hc:false};
@@ -1176,7 +1176,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-3';
+const VERSION='2026.12.08-4';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

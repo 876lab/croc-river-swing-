@@ -14,6 +14,7 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - Hosting: GitHub Pages from `main` at https://876lab.github.io/croc-river-swing-/
 - Claude version: https://claude.ai/artifact/B5pZfASucWua7SLBJeQDrT (same index.html plus icon files). There, the leaderboard uses the artifact's own shared database, because the artifact cannot call outside servers.
 - Modes: Normal and Hardcore. Hardcore progress uses localStorage keys prefixed `crocSwing.hc.`, and its leaderboard is `hcscores/<viewer id>` in Claude and `board=hc` on the server.
+- Leaderboard server: live at https://157-245-98-232.sslip.io on the owner's DigitalOcean droplet (shared with Futures Radar; Caddy serves HTTPS and ufw allows ports 80/443).
 - Leaderboard: inside Claude it uses the artifact db (`scores/<viewer id>`). On GitHub it uses the server at `LB_API` in index.html. With no server it falls back to this device only.
 
 ## Binding rules
@@ -36,7 +37,7 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 
 ### Stage 1: players and leaderboard (build these first, in order)
 
-- [ ] **Owner request, waiting for owner:** set `LB_API` in index.html to the address `server/setup.sh` prints, once the owner sends it. Then check that the GitHub version posts and reads scores on both boards (Normal and Hardcore) and that the open board refreshes every 10 seconds.
+- [x] **Owner request (done 2026-12-08):** set `LB_API` in index.html to the address `server/setup.sh` prints, once the owner sends it. Then check that the GitHub version posts and reads scores on both boards (Normal and Hardcore) and that the open board refreshes every 10 seconds.
 - [ ] **Share your run:** a "Share" button on the results screen. Use the Web Share API where it's available (GitHub Pages on phones), otherwise copy the text "I got N bananas on level L in Croc River Swing! https://876lab.github.io/croc-river-swing-/". Never claim it was sent. Include the medal and mode ("Hardcore") when relevant.
 - [ ] **Challenge a friend:** a "Beat my score" link (`#beat-<bananas>`, a plain hash per the page rules) that opens the game with a banner such as "Your friend got 85 bananas. Can you beat it?". The result screen says whether you beat it.
 - [ ] **Daily challenge:** a seeded vine layout that's the same for everyone each day, with its own daily best saved on the device. A daily leaderboard would need a server change (rule 4).
@@ -54,6 +55,8 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [ ] **Waiting for owner: "Supporter pack"** (no ads plus exclusive skins). Research payment options that work from Jamaica.
 
 ## Notes from runs
+
+- 2026-12-08: The leaderboard server went live on the droplet and the GitHub version now posts to it. Fixed a setup.sh bug that quit silently when ports 80/443 were free.
 
 - 2026-12-07: Added zone twists, bosses, music and sound, and the Mango and King Snapjaw story (with Claude). The weekly run should check balance in later zones: bot runs clear zones, but human feedback matters more.
 
