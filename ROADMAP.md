@@ -85,7 +85,7 @@ Be honest in summaries: a game that runs in the browser can never be made cheat-
 - [ ] **Waiting for owner: local sponsors.** A `SPONSORS` list in index.html (empty by default, so nothing shows). For each sponsor: name, logo file in `sponsors/`, link, message, and where it shows. A labelled "Sponsored" card on the results screen and an optional "presented by" line on a zone banner, capped at once per run. Plus a README section on adding a sponsor, and a test that nothing shows when the list is empty.
 - [ ] **Waiting for owner: "Supporter pack"** (no ads plus exclusive skins). Research payment options that work from Jamaica.
 
-- [ ] **Owner set up Ko-fi tips (2026-12-08):** "Buy Mango a banana" at $3, PayPal connected. Next: get the page link from the owner and add a quiet "Support Mango 🍌" button to the menu and results screen (never a popup, never during play). On Ko-fi, check the owner opted out of "Contributor" status, which charges 5% even on one-time tips.
+- [x] **Ko-fi tips (2026-12-08):** https://ko-fi.com/mangothemonkey, "Buy Mango a banana" at $3, PayPal connected. A quiet "🍌 Buy Mango a banana" link sits on the menu and results screen (never a popup, never during play). On Ko-fi, check the owner opted out of "Contributor" status, which charges 5% even on one-time tips.
 
 ### Stage 3: Mango art, shop and plush (owner request 2026-12-08; waiting for owner, money rules apply)
 
