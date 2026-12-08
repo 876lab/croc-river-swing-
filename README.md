@@ -20,3 +20,24 @@ The whole game is one self-contained HTML file: no build step and no dependencie
 ## Leaderboard
 
 When played inside Claude, best runs go to a shared leaderboard. Anywhere else, including GitHub Pages, scores and unlocked zones are saved in the player's own browser.
+
+## Leaderboard server (DigitalOcean)
+
+The `server/` folder holds a tiny leaderboard API: Node 18+, no dependencies, with scores kept in one JSON file. Each player keeps their best banana run, scores are sanity-checked against the level reached, and posts are rate-limited.
+
+Install it on an Ubuntu droplet. It sets up Node, a systemd service and free HTTPS through Caddy:
+
+```bash
+git clone https://github.com/876lab/croc-river-swing-.git
+sudo bash croc-river-swing-/server/setup.sh
+```
+
+Without a domain, the API address is `https://<droplet-ip-with-dashes>.sslip.io`. To use your own domain, point it at the droplet and run `sudo DOMAIN=scores.example.com bash croc-river-swing-/server/setup.sh`. Then set `LB_API` near the bottom of `index.html` to that address.
+
+To update, `git pull` and run the setup script again: scores are kept.
+
+To remove a cheater, find their `id` with `curl https://<api>/scores`, then run:
+
+```bash
+sudo bash -c 'source /etc/croc-leaderboard.env; curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://<api>/scores/<id>'
+```

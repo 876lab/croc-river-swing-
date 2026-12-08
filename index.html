@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Croc River Swing</title>
 <meta name="claude:search" content="A one-tap jungle arcade game where a monkey swings from vine to vine above a crocodile-filled river, across 99 levels in ten jungle zones from sunrise to a golden temple. Tap to let go and catch the next vine; collect bananas for score and extra time, earn medals, and post your best banana run to a shared leaderboard under a nickname. Similar to Flappy Bird or Stick Hero style timing games.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#173d24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Croc Swing">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap">
 <style>
@@ -425,28 +434,58 @@ function start(){
   beep(520,.12,'triangle',780);
 }
 
-// ---------- leaderboard (shared when the viewer can use it, else this device) ----------
-let db=null,uid=null,board=[],dbState='loading',mine=null,mineLoaded=false,canPost=true,writing=Promise.resolve();
+// ---------- leaderboard ----------
+// Inside Claude: the artifact's shared db. Elsewhere (GitHub Pages): our own server at LB_API.
+// No server reachable: this device only.
+const LB_API='';
+let db=null,uid=null,board=[],dbState='loading',mine=null,mineLoaded=false,canPost=true,writing=Promise.resolve(),mode='local';
 const clean=d=>({name:String(d.name||'Monkey').slice(0,14),bananas:Math.max(0,Math.floor(+d.bananas||0)),level:Math.min(99,Math.max(1,Math.floor(+d.level||1)))});
+let token=store.get('token','');
+if(!/^[A-Za-z0-9-]{16,64}$/.test(token)){token=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');try{token=crypto.randomUUID()}catch(e){}store.set('token',token)}
 async function initDb(){
   try{
-    let c=null;for(let i=0;i<20&&!(c=window.claude)?.use;i++)await new Promise(r=>setTimeout(r,250));
-    if(!c||!c.use){dbState='off';return renderBoard()}
-    const u=await c.use('user');db=await c.use('db');
-    if(!db){dbState='off';return renderBoard()}
-    uid=u?await u.id():null;
-    if(u&&u.can){const w=await u.can('data.write');if(w===false)canPost=false}
-    const tm=setTimeout(()=>{if(dbState==='loading'){dbState='slow';renderBoard()}},10000);
-    db.collection('scores').orderBy('bananas','desc').limit(50).onSnapshot(s=>{
-      clearTimeout(tm);board=s.docs.map(d=>({id:d.id,...clean(d.data()||{})}));
-      dbState='ok';renderBoard();showRank();
-    },()=>{clearTimeout(tm);dbState='off';renderBoard()});
-    if(uid){const s=await db.doc('scores/'+uid).get();mine=s.exists?clean(s.data()||{}):null;mineLoaded=!s.metadata.fromCache||!!mine}
+    let c=window.claude;
+    if(window.top!==window)for(let i=0;i<20&&!(c=window.claude)?.use;i++)await new Promise(r=>setTimeout(r,250));
+    if(c&&c.use){
+      const u=await c.use('user');db=await c.use('db');
+      if(db){
+        mode='claude';uid=u?await u.id():null;
+        if(u&&u.can){const w=await u.can('data.write');if(w===false)canPost=false}
+        const tm=setTimeout(()=>{if(dbState==='loading'){dbState='slow';renderBoard()}},10000);
+        db.collection('scores').orderBy('bananas','desc').limit(50).onSnapshot(s=>{
+          clearTimeout(tm);board=s.docs.map(d=>({id:d.id,...clean(d.data()||{})}));
+          dbState='ok';renderBoard();showRank();
+        },()=>{clearTimeout(tm);dbState='off';renderBoard()});
+        if(uid){const s=await db.doc('scores/'+uid).get();mine=s.exists?clean(s.data()||{}):null;mineLoaded=!s.metadata.fromCache||!!mine}
+        return;
+      }
+    }
+    if(LB_API){mode='api';uid=store.get('pubId',null);return fetchBoard()}
+    dbState='off';renderBoard();
   }catch(e){dbState='off';renderBoard()}
+}
+async function api(path,opt){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
+  try{const r=await fetch(LB_API+path,{...opt,signal:ctl.signal});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error||r.status),{status:r.status});return j}
+  finally{clearTimeout(tm)}
+}
+async function fetchBoard(){
+  try{
+    const j=await api('/scores?limit=50');
+    board=(j.scores||[]).map(r=>({id:String(r.id),...clean(r)}));dbState='ok';
+    if(uid){const m=board.find(r=>r.id===uid);if(m)mine=m}
+  }catch(e){if(!board.length)dbState='off'}
+  renderBoard();showRank();
+}
+async function apiPost(name,bananasN,lv){
+  const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player:token,name,bananas:bananasN,level:lv})});
+  uid=j.best.id;store.set('pubId',uid);mine=clean(j.best);await fetchBoard();
 }
 function postScore(){
   writing=writing.then(async()=>{
-    if(!db||!uid||!canPost||bananas<=0)return;
+    if(bananas<=0||!canPost)return;
+    if(mode==='api'){try{await apiPost(myName,bananas,level)}catch(e){if(e.status===400)canPost=false}return}
+    if(mode!=='claude'||!db||!uid)return;
     if(!mineLoaded){try{const s=await db.doc('scores/'+uid).get();if(s.metadata.fromCache&&!s.exists)return;mine=s.exists?clean(s.data()||{}):null;mineLoaded=true}catch(e){return}}
     if(mine&&mine.bananas>=bananas&&mine.name===myName)return;
     const best=mine&&mine.bananas>=bananas?mine:{bananas,level};
@@ -457,7 +496,9 @@ function postScore(){
 }
 function renameRemote(){
   writing=writing.then(async()=>{
-    if(!db||!uid||!canPost||!mine||mine.name===myName)return;
+    if(!canPost||!mine||mine.name===myName)return;
+    if(mode==='api'){try{await apiPost(myName,mine.bananas,mine.level)}catch(e){}return}
+    if(mode!=='claude'||!db||!uid)return;
     try{await db.doc('scores/'+uid).update({name:myName});mine.name=myName}catch(e){if(e&&e.code==='invalid_argument')canPost=false}
   });
 }
@@ -480,9 +521,9 @@ function renderBoard(){
     const b=document.createElement('span');b.className='bn';b.innerHTML='<svg><use href="#nana"/></svg>';b.append(String(r.bananas));
     li.append(n,w,l,b);list.append(li);
   });
-  note.textContent=dbState==='slow'?'The leaderboard is taking a while to load.':!shared?'The shared leaderboard needs you signed in to Claude. Scores here are saved on this device.':!canPost?'You can view the board, but your access level can’t post scores. Ask the owner for Contributor access.':'Your best run is posted automatically.';
+  note.textContent=dbState==='slow'?'The leaderboard is taking a while to load.':!shared?(mode==='local'&&!LB_API?'Scores are saved on this device.':'Can’t reach the leaderboard right now. Scores are saved on this device.'):!canPost?(mode==='api'?'Your score couldn’t be posted.':'You can view the board, but your access level can’t post scores. Ask the owner for Contributor access.'):'Your best run is posted automatically.';
 }
-function openBoard(){renderBoard();$('board').hidden=false;$('bClose').focus()}
+function openBoard(){if(mode==='api')fetchBoard();renderBoard();$('board').hidden=false;$('bClose').focus()}
 let boardFrom='menu';
 
 // ---------- menu: name and start zone ----------
