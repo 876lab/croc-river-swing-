@@ -774,6 +774,13 @@ async function fetchBoard(){
     }catch(e){lbErr=errText(e);if(!board[k].length&&dbState!=='ok')dbState='off'}
   }
   fetching=false;renderBoard();showRank();
+  // once per visit: if this device has a better saved run than the board shows (sent while offline,
+  // or before the server existed), send it now
+  if(dbState==='ok'&&!fetchBoard.backfilled){
+    fetchBoard.backfilled=true;let queued=false;
+    for(const k of BOARDS){const top=store.get(k==='hc'?'hc.runs':'runs',[])[0];if(top&&top.bananas>0&&(!mine[k]||top.bananas>mine[k].bananas)){keepPending(k,clean(top).bananas,clean(top).level);queued=true}}
+    if(queued)fetchBoard();
+  }
 }
 async function apiPost(k,name,bananasN,lv){
   const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,player:token,name,bananas:bananasN,level:lv})});
@@ -1199,7 +1206,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-6';
+const VERSION='2026.12.08-7';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

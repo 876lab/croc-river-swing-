@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+- Lost runs recovered: once per visit, if this device's best saved run beats what the leaderboard has for you, it's sent automatically (no duplicates).
+
 - Scores that can't be sent (no connection at game over) are kept and sent automatically on the next chance: when the leaderboard opens or refreshes, or when you come back to the game. The message now says why the leaderboard couldn't be reached.
 - Inside Claude without the shared database, the game no longer tries the outside server (Claude blocks it), and it points players to the GitHub link.
 
