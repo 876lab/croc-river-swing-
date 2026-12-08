@@ -10,3 +10,4 @@
 - Pause menu (resume, restart, exit to menu), auto-pause when the app is hidden, and a "New version ready" notice.
 - App icon and home-screen install (manifest).
 - Taps work the instant a new level starts.
+- Quit game button (menu and pause): saves progress, stops the game and sound, and explains how to close the app on this device.

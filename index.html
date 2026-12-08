@@ -123,6 +123,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="zl" id="zl">Zone 1: Sunrise Grove</div>
     <button class="btn" id="start">Start swinging</button>
     <div class="row"><button class="ghost" id="toBoard">Leaderboard</button><button class="ghost" id="mute2">Sound on</button></div>
+    <div class="row"><button class="ghost" id="quit1">Quit game</button></div>
   </div>
 </div>
 
@@ -144,7 +145,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <p class="sub" id="pInfo">Level 1 · 0 bananas</p>
     <button class="btn" id="resume">Resume</button>
     <div class="row"><button class="ghost" id="pRestart">Restart run</button><button class="ghost" id="pExit">Exit to menu</button></div>
-    <div class="row"><button class="ghost" id="mute">Sound on</button></div>
+    <div class="row"><button class="ghost" id="mute">Sound on</button><button class="ghost" id="quit2">Quit game</button></div>
+  </div>
+</div>
+<div class="ov" id="bye" hidden>
+  <div class="card">
+    <h1>See you soon!</h1>
+    <p class="sub">Your bananas, best scores and unlocked zones are saved.</p>
+    <p class="sub" id="byeHow">To close completely, close this tab.</p>
+    <button class="btn" id="byeBack">Back to the jungle</button>
   </div>
 </div>
 <div class="ov" id="over" hidden>
@@ -767,6 +776,7 @@ function render(){
 }
 function loop(ts){
   const dt=Math.min(1/30,(ts-last)/1000||0);last=ts;
+  if(stopped)return;
   if(state!=='paused')update(dt);render();requestAnimationFrame(loop);
 }
 
@@ -785,9 +795,23 @@ $('nm').addEventListener('change',saveName);$('nm').addEventListener('blur',save
 $('start').addEventListener('click',()=>{saveName();start()});
 $('again').addEventListener('click',start);
 $('oMenu').addEventListener('click',toMenu);
-let prev='play';
+let prev='play',stopped=false;
+// Web pages can't close themselves on phones, so Quit saves, stops everything and explains how to close.
+function quitGame(){
+  if(['play','paused','timeup'].includes(state)&&bananas>0){if(recordRun())postScore()}
+  for(const id of ['menu','over','board','paused','hud','ban','upd'])$(id).hidden=true;
+  state='quit';stopped=true;
+  try{ac&&ac.suspend()}catch(e){}
+  const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  $('byeHow').textContent=window.top!==window?'To close completely, use the close button at the top of the screen.':standalone?'To close completely, swipe up from the bottom of the screen and flick the game away.':'To close completely, close this browser tab.';
+  $('bye').hidden=false;$('byeBack').focus();
+  try{window.close()}catch(e){}
+}
+$('quit1').addEventListener('click',quitGame);
+$('quit2').addEventListener('click',quitGame);
+$('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.07-6';
+const VERSION='2026.12.07-7';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

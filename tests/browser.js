@@ -37,6 +37,11 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
     await pg.screenshot({ path: path.join(OUT, `paused-${theme}.png`) });
     await pg.click('#pExit'); await pg.waitForTimeout(200);
     check(await pg.isVisible('#menu') && !(await pg.isVisible('#hud')), 'exit returns to the menu');
+    await pg.click('#quit1'); await pg.waitForTimeout(200);
+    check(await pg.isVisible('#bye') && !(await pg.isVisible('#menu')), 'quit shows the goodbye screen');
+    await pg.screenshot({ path: path.join(OUT, `bye-${theme}.png`) });
+    await pg.click('#byeBack'); await pg.waitForTimeout(300);
+    check(await pg.isVisible('#menu'), 'back from quit returns to the menu');
     await pg.click('#start'); await pg.waitForTimeout(300);
     for (let i = 0; i < 40 && !(await pg.isVisible('#over')); i++) { await pg.mouse.click(200, 420); await pg.waitForTimeout(450); }
     await pg.waitForTimeout(1500);
