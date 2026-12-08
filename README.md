@@ -1,6 +1,6 @@
 # Croc River Swing
 
-A one-tap jungle arcade game. Swing from vine to vine above a crocodile river, collect bananas, and climb through 99 levels across ten jungle zones.
+A one-tap jungle arcade game. King Snapjaw stole the Golden Banana! Swing Mango the monkey from vine to vine above a crocodile river, collect bananas, and climb through 99 levels across ten jungle zones. Each zone adds a new twist: springy, mossy, sliding and snapping vines, bats, wind, darkness and a rising swamp. A croc boss guards the end of each zone.
 
 ## How to play
 

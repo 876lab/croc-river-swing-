@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 (later): the jungle fights back
+
+- Story: King Snapjaw stole the Golden Banana; Mango swings 99 levels to win it back. Shown on the menu, the zone banners and the ending.
+- A new twist in every zone, introduced with a tip and growing more common through the zone: springy flower vines (Midday Canopy), slippery mossy vines (Misty Falls), vines sliding on a rope rail (Sunset Ridge), bats (Twilight Vale), wind gusts with an arrow (Rainy Season), darkness lit by a firefly (Moonlit Jungle), a swamp that rises while you wait (Firefly Swamp), cracked vines that snap (Storm Peak), and everything mixed at the Golden Temple. Every gap, twists included, is checked to be reachable before it appears.
+- Boss levels every 10th level and on level 99: the croc leaps where you hang, after bubbles and a warning. Beating a boss gives +10 bananas. Level 99 is King Snapjaw himself.
+- A jungle soundtrack made in code (its own key and tempo per zone, tense on boss levels), Mango's "ooh-ooh" voice, croc snaps, splashes, cracks and thunder, and a separate Music on/off.
+- Screen shake on chomps, snaps and bat hits (off with Reduce Motion).
+- The camera keeps Mango and the next vine on screen, with slightly closer vines on phones.
+
 ## 2026-12-07
 
 - Built Croc River Swing: tap-to-release vine swinging over a crocodile river.

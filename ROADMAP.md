@@ -6,7 +6,7 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 
 ## Architecture
 
-- `index.html`: the whole game in one file (canvas drawing, physics, levels, zones, leaderboard client). No build step.
+- `index.html`: the whole game in one file (canvas drawing, physics with zone twists, bosses, procedural music and sound, leaderboard client). No build step. `trial()` and `makeVine()` guarantee every gap is reachable, twists included.
 - `icon.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `manifest.json`: app icon and home-screen install.
 - `version.json` and `const VERSION` in index.html: when they differ, players see a "New version ready" notice.
 - `server/`: the leaderboard API (`server.js`, Node 18+, no dependencies) and `setup.sh`, which the owner runs on his DigitalOcean droplet.
@@ -39,5 +39,7 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [ ] **Waiting for owner:** "Supporter pack" (no ads plus exclusive skins). Research payment options that work from Jamaica.
 
 ## Notes from runs
+
+- 2026-12-07: Added zone twists, bosses, music and sound, and the Mango and King Snapjaw story (with Claude). The weekly run should check balance in later zones: bot runs clear zones, but human feedback matters more.
 
 - 2026-12-07: Project set up with Claude. 99 levels, ten zones, medals, the shared Claude leaderboard, the DigitalOcean server code (not yet installed), app icon, pause menu, update notice and tests.

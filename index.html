@@ -99,6 +99,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .ban em{display:block;font-style:normal;font-weight:800;font-size:16px;color:#fff8e6;text-shadow:0 2px 6px rgba(0,0,0,.6);margin-bottom:4px}
 .ban b{display:block;font-size:clamp(36px,10vw,52px);color:var(--mango);text-shadow:0 4px 0 #7a3d0b,0 10px 24px rgba(0,0,0,.45)}
 .ban span{display:inline-block;margin-top:8px;font-weight:800;font-size:17px;background:var(--pill);padding:6px 16px;border-radius:999px}
+.ban i{display:block;font-style:normal;font-weight:800;font-size:15px;max-width:340px;margin:10px auto 0;background:rgba(255,176,46,.92);color:#3b1d02;padding:8px 14px;border-radius:14px;text-wrap:balance}
+.ban i[hidden]{display:none}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 </style>
 <style>
@@ -107,12 +109,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .upd button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--mango);color:#3b1d02;font:800 15px Nunito,sans-serif;cursor:pointer}
 </style>
 <div class="upd" id="upd" hidden role="status">New version ready<button id="updGo">Reload</button></div>
-<div class="ban" id="ban" hidden><em id="banZ"></em><b id="banT">Level 1</b><span id="banS">5 swings in 24 seconds</span></div>
+<div class="ban" id="ban" hidden><em id="banZ"></em><b id="banT">Level 1</b><span id="banS">5 swings in 24 seconds</span><i id="banTip" hidden></i></div>
 
 <div class="ov" id="menu">
   <div class="card">
     <h1>Croc River Swing</h1>
-    <p class="sub">99 levels. Ten jungles. One very hungry river.</p>
+    <p class="sub">King Snapjaw stole the Golden Banana! Help Mango the monkey swing through 99 levels and ten jungles to win it back.</p>
     <ul class="how">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 11V5a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.6 2.3L18 18a3 3 0 0 1-3 3h-3a4 4 0 0 1-3.2-1.6L5 15"/></svg>Tap to let go, fly, grab the next vine</li>
       <li><svg><use href="#clock"/></svg>Hit the swing goal before time runs out</li>
@@ -122,7 +124,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="zones" id="zones" role="group" aria-label="Start zone"></div>
     <div class="zl" id="zl">Zone 1: Sunrise Grove</div>
     <button class="btn" id="start">Start swinging</button>
-    <div class="row"><button class="ghost" id="toBoard">Leaderboard</button><button class="ghost" id="mute2">Sound on</button></div>
+    <div class="row"><button class="ghost" id="toBoard">Leaderboard</button><button class="ghost" id="mute2">Sound on</button><button class="ghost" id="mus2">Music on</button></div>
     <div class="row"><button class="ghost" id="quit1">Quit game</button></div>
   </div>
 </div>
@@ -145,7 +147,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <p class="sub" id="pInfo">Level 1 · 0 bananas</p>
     <button class="btn" id="resume">Resume</button>
     <div class="row"><button class="ghost" id="pRestart">Restart run</button><button class="ghost" id="pExit">Exit to menu</button></div>
-    <div class="row"><button class="ghost" id="mute">Sound on</button><button class="ghost" id="quit2">Quit game</button></div>
+    <div class="row"><button class="ghost" id="mute">Sound on</button><button class="ghost" id="mus1">Music on</button></div>
+    <div class="row"><button class="ghost" id="quit2">Quit game</button></div>
   </div>
 </div>
 <div class="ov" id="bye" hidden>
@@ -205,7 +208,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 //PHYS-START
-const G=1350,BOOST=1.2,KX=190,KY=170,GRAB=34,TAU=Math.PI*2;
+const G=1350,BOOST=1.2,KX=190,KY=170,GRAB=34,TAU=Math.PI*2,SPRING=1.3;
 let W=480,H=640,AY=80,LK=1;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function grabAt(ax,L,a,px,py){
@@ -213,25 +216,41 @@ function grabAt(ax,L,a,px,py){
   const along=rx*dx+ry*dy,perp=Math.abs(rx*dy-ry*dx);
   return (along>L*0.28&&along<L+18&&perp<GRAB)?Math.min(along,L):-1;
 }
-function launch(r,a,av){return [r*av*Math.cos(a)*BOOST+KX,-r*av*Math.sin(a)*BOOST-KY]}
-function reachable(v1,v2){
-  const r1=v1.L*.9,per=TAU/v1.w,n=Math.round(per*60),pts=[];let hits=0;
-  for(let k=0;k<n;k++){
-    const ph=v1.w*k/60,a=v1.A*Math.sin(ph),av=v1.A*v1.w*Math.cos(ph);
-    let x=v1.x+r1*Math.sin(a),y=AY+r1*Math.cos(a),[vx,vy]=launch(r1,a,av);const path=[];
-    for(let f=1;f<150;f++){
-      const d=1/60;vy+=G*d;x+=vx*d;y+=vy*d;path.push([x,y-AY]);
-      if(y>AY+800)break;
-      if(grabAt(v2.x,v2.L,v2.A*Math.sin(ph+v1.w*f*d+Math.PI),x,y)>=0){hits++;pts.push(path[path.length>>1]);break}
-    }
-  }
-  return {frac:hits/n,pts};
+// Sunset Ridge vines slide along a rope rail on the branch
+const anchorX=(v,ph)=>v.x+(v.slide||0)*Math.cos(ph);
+// velocity when letting go of vine v at swing phase ph (springy vines launch harder; sliding anchors add their own speed)
+function launchAt(v,r,ph,rate){
+  const a=v.A*Math.sin(ph),av=v.A*Math.cos(ph)*rate,k=BOOST*(v.spring?SPRING:1);
+  return [r*av*Math.cos(a)*k+KX-(v.slide||0)*Math.sin(ph)*rate,-r*av*Math.sin(a)*k-KY];
 }
-function makeVine(prev,hard){
+// One release from v1 at phase ph, with v2 swinging opposite (phase-locked) and v2.wind pushing during flight.
+// Returns the mid-flight point when the catch lands, else null.
+function trial(v1,r1,ph,v2){
+  const a=v1.A*Math.sin(ph),d=1/60,ax=v2.wind||0,path=[];
+  let x=anchorX(v1,ph)+r1*Math.sin(a),y=AY+r1*Math.cos(a),[vx,vy]=launchAt(v1,r1,ph,v1.w);
+  for(let f=1;f<150;f++){
+    vx+=ax*d;vy+=G*d;x+=vx*d;y+=vy*d;path.push([x,y-AY]);
+    if(y>AY+800)return null;
+    const p2=ph+v1.w*f*d+Math.PI;
+    if(grabAt(anchorX(v2,p2),v2.L,v2.A*Math.sin(p2),x,y)>=0)return path[path.length>>1];
+  }
+  return null;
+}
+function reachable(v1,v2){
+  const n=Math.round(TAU/v1.w*60),pts=[];
+  for(let k=0;k<n;k++){const p=trial(v1,v1.L*.9,v1.w*k/60,v2);if(p)pts.push(p)}
+  return {frac:pts.length/n,pts};
+}
+// tw: chance of each twist on this vine {spring,slide,wind,moss,snap}
+function makeVine(prev,hard,tw={}){
   let v,r;
   const need=Math.max(.08,.2-hard*.0045);
   for(let i=0;i<40;i++){
-    v={x:prev.x+rnd(230,Math.min(280+hard*6,W*.74)),L:rnd(150,250)*LK,A:rnd(.5,.8+hard*.004),ph:rnd(0,TAU),w:TAU/Math.max(1.2,rnd(1.8,2.6)-hard*.025)};
+    v={x:prev.x+rnd(220,Math.min(270+hard*5,W*.58))+(prev.spring?rnd(20,45):0),L:rnd(150,250)*LK,A:rnd(.5,.8+hard*.004),ph:rnd(0,TAU),w:TAU/Math.max(1.2,rnd(1.8,2.6)-hard*.025)};
+    if(Math.random()<(tw.spring||0))v.spring=1;
+    if(Math.random()<(tw.slide||0))v.slide=rnd(40,80);
+    if(Math.random()<(tw.wind||0))v.wind=(Math.random()<.5?-1:1)*rnd(140,300);
+    if(Math.random()<(tw.moss||0))v.moss=1;else if(Math.random()<(tw.snap||0))v.snap=1;
     r=reachable(prev,v);if(r.frac>=need)return [v,r];
   }
   for(let i=0;i<40;i++){
@@ -244,16 +263,16 @@ function makeVine(prev,hard){
 
 // ---------- jungle zones: 10 levels each, 91-99 is the temple ----------
 const ZONES=[
- {n:'Sunrise Grove',sky:['#ffe1b8','#ffc38a','#f59e6b','#a65a3c'],glow:'255,236,200',far:'#7fa86a',mid:'#4f8a4f',tr:'#33563a',near:'#2c5e36',bank:'#173d24',riv:['#2a8a8a','#123f47']},
- {n:'Midday Canopy',sky:['#bfe8ff','#8fd3f5','#6cc0e0','#3d8aa8'],glow:'255,255,230',far:'#79b86a',mid:'#4c9a4f',tr:'#2f5f3a',near:'#2a6a3a',bank:'#1d4a2a',riv:['#2fa0a0','#145056']},
- {n:'Misty Falls',sky:['#e6efe9','#c9dcd2','#a9c6b8','#6f9a8a'],glow:'255,255,255',far:'#9bb8a8',mid:'#6d9a84',tr:'#3f6656',near:'#2d5a48',bank:'#1f4236',riv:['#3a9a98','#17484a'],fx:'mist'},
- {n:'Sunset Ridge',sky:['#ffd98a','#f4a259','#c8693e','#7c3b2a'],glow:'255,240,190',far:'#5f8a4e',mid:'#3f6e3f',tr:'#2b4a2c',near:'#24502f',bank:'#173d24',riv:['#2a8a8a','#123f47']},
- {n:'Twilight Vale',sky:['#f7b2a5','#c97aa0','#7a5a9a','#3b3566'],glow:'255,200,220',far:'#5d6a7a',mid:'#3f5266',tr:'#2a3a4a',near:'#22384a',bank:'#172636',riv:['#3a6f8a','#16304a'],fx:'stars'},
- {n:'Rainy Season',sky:['#9fb4bf','#7f97a3','#5f7a87','#3c525e'],glow:'230,240,245',far:'#5a7a6a',mid:'#3d6250',tr:'#2a4a3c',near:'#21402f',bank:'#163024',riv:['#3f7f86','#183e46'],fx:'rain'},
- {n:'Moonlit Jungle',sky:['#0e1a3a','#1a2a55','#253a6a','#16224a'],glow:'210,225,255',moon:1,far:'#1f3a4a',mid:'#18303c',tr:'#122630',near:'#0f2228',bank:'#0a181c',riv:['#1d4a66','#0b1e2e'],fx:'stars'},
- {n:'Firefly Swamp',sky:['#1a2f2a','#24453a','#2f5a44','#1a3326'],glow:'200,255,180',moon:1,far:'#2f5040',mid:'#244034',tr:'#1a3026',near:'#15281f',bank:'#0e1c15',riv:['#2a5a4a','#0f2a22'],fx:'flies'},
- {n:'Storm Peak',sky:['#4a5568','#3a4458','#2c3446','#1c2230'],glow:'200,210,230',far:'#3a4a4a',mid:'#2c3a3a',tr:'#1f2a2a',near:'#1a2626',bank:'#121a1a',riv:['#355a66','#14262c'],fx:'storm'},
- {n:'Golden Temple',sky:['#fff2c2','#ffd76a','#f0a830','#a8641c'],glow:'255,250,210',far:'#c2a868',mid:'#8a8a4a',tr:'#5e5a30',near:'#4a5a2a',bank:'#2e3a1a',riv:['#3aa0a0','#185a5a'],fx:'gold'}
+ {n:'Sunrise Grove',sky:['#ffe1b8','#ffc38a','#f59e6b','#a65a3c'],glow:'255,236,200',far:'#7fa86a',mid:'#4f8a4f',tr:'#33563a',near:'#2c5e36',bank:'#173d24',riv:['#2a8a8a','#123f47'],tip:'King Snapjaw stole the Golden Banana! Swing Mango to the temple and win it back.'},
+ {n:'Midday Canopy',sky:['#bfe8ff','#8fd3f5','#6cc0e0','#3d8aa8'],glow:'255,255,230',far:'#79b86a',mid:'#4c9a4f',tr:'#2f5f3a',near:'#2a6a3a',bank:'#1d4a2a',riv:['#2fa0a0','#145056'],tw:{spring:.45},tip:'New: flower vines are springy and launch you further!'},
+ {n:'Misty Falls',sky:['#e6efe9','#c9dcd2','#a9c6b8','#6f9a8a'],glow:'255,255,255',far:'#9bb8a8',mid:'#6d9a84',tr:'#3f6656',near:'#2d5a48',bank:'#1f4236',riv:['#3a9a98','#17484a'],fx:'mist',tw:{moss:.4},tip:'New: mossy vines are slippery. Let go before you slide off!'},
+ {n:'Sunset Ridge',sky:['#ffd98a','#f4a259','#c8693e','#7c3b2a'],glow:'255,240,190',far:'#5f8a4e',mid:'#3f6e3f',tr:'#2b4a2c',near:'#24502f',bank:'#173d24',riv:['#2a8a8a','#123f47'],tw:{slide:.45},tip:'New: some vines slide along the branch. Watch the anchor!'},
+ {n:'Twilight Vale',sky:['#f7b2a5','#c97aa0','#7a5a9a','#3b3566'],glow:'255,200,220',far:'#5d6a7a',mid:'#3f5266',tr:'#2a3a4a',near:'#22384a',bank:'#172636',riv:['#3a6f8a','#16304a'],fx:'stars',bats:1,tip:'New: bats! Don’t fly into them.'},
+ {n:'Rainy Season',sky:['#9fb4bf','#7f97a3','#5f7a87','#3c525e'],glow:'230,240,245',far:'#5a7a6a',mid:'#3d6250',tr:'#2a4a3c',near:'#21402f',bank:'#163024',riv:['#3f7f86','#183e46'],fx:'rain',tw:{wind:.5},tip:'New: wind pushes you while you fly. Check the arrow!'},
+ {n:'Moonlit Jungle',sky:['#0e1a3a','#1a2a55','#253a6a','#16224a'],glow:'210,225,255',moon:1,far:'#1f3a4a',mid:'#18303c',tr:'#122630',near:'#0f2228',bank:'#0a181c',riv:['#1d4a66','#0b1e2e'],fx:'stars',dark:1,tip:'New: it’s dark! A firefly lights the next vine.'},
+ {n:'Firefly Swamp',sky:['#1a2f2a','#24453a','#2f5a44','#1a3326'],glow:'200,255,180',moon:1,far:'#2f5040',mid:'#244034',tr:'#1a3026',near:'#15281f',bank:'#0e1c15',riv:['#2a5a4a','#0f2a22'],fx:'flies',water:1,tip:'New: the swamp rises while you wait. Keep moving!'},
+ {n:'Storm Peak',sky:['#4a5568','#3a4458','#2c3446','#1c2230'],glow:'200,210,230',far:'#3a4a4a',mid:'#2c3a3a',tr:'#1f2a2a',near:'#1a2626',bank:'#121a1a',riv:['#355a66','#14262c'],fx:'storm',tw:{snap:.4},tip:'New: cracked vines snap! Let go fast.'},
+ {n:'Golden Temple',sky:['#fff2c2','#ffd76a','#f0a830','#a8641c'],glow:'255,250,210',far:'#c2a868',mid:'#8a8a4a',tr:'#5e5a30',near:'#4a5a2a',bank:'#2e3a1a',riv:['#3aa0a0','#185a5a'],fx:'gold',tw:{spring:.2,moss:.15,slide:.2,wind:.2,snap:.15},bats:1,tip:'Everything at once. The Golden Banana is close!'}
 ];
 const MEDALS=[{at:25,n:'Bronze',c:'#c9793a',d:'#8a4a1c'},{at:75,n:'Silver',c:'#d9e2ea',d:'#8a97a3'},{at:150,n:'Gold',c:'#ffd23f',d:'#c98a00'},{at:300,n:'Platinum',c:'#bdf0f0',d:'#5fb0b8'},{at:600,n:'Diamond',c:'#9fd8ff',d:'#3a7fd0'}];
 const zoneOf=lv=>Math.min(9,Math.floor((lv-1)/10));
@@ -271,20 +290,33 @@ let myName=store.get('name','')||('Monkey '+Math.floor(rnd(100,999)));store.set(
 $('nm').value=myName;
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
 const riverY=()=>H-70;
+let rise=0,waitT=0,warnedRise=false,shake=0,bats=[],batT=3,boss=null;
+const waterY=()=>riverY()-rise;
 const ang=v=>v.A*Math.sin(v.ph);
 const angV=v=>v.A*Math.cos(v.ph)*(v.rate||v.w);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// centre the view on the stretch from Mango's furthest back swing to just past the next vine's anchor
+const camFor=(a,b)=>((a.x-(a.slide||0)-a.L*Math.sin(a.A)-40)+(b.x+(b.slide||0)+50))/2-W/2;
+const isBoss=lv=>lv%10===0||lv===99;
+const zi=()=>zoneOf(level);
 
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);
   const cw=innerWidth,ch=innerHeight;
   cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
-  S=Math.min(ch/640,cw/480);W=cw/S;H=ch/S;
+  S=Math.min(ch/640,cw/520);W=cw/S;H=ch/S;
   AY=Math.max(130,(H-700)*.3+130);
-  LK=Math.min(1.35,Math.max(1,(H-AY-170)/360));
+  LK=Math.min(1.1,Math.max(1,(H-AY-170)/360));
+}
+// each zone's vine twists start gentle and get more common through the zone
+function twists(){
+  const z=ZONES[zoneOf(level)];if(!z.tw)return {};
+  const k=.6+.4*((level-1)%10)/9,o={};
+  for(const key in z.tw)o[key]=z.tw[key]*k;
+  return o;
 }
 function addVine(){
-  const [v,r]=makeVine(vines[vines.length-1],hardOf(level));
+  const [v,r]=makeVine(vines[vines.length-1],hardOf(level),twists());
   vines.push(v);
   if(r.pts.length&&Math.random()<.75){
     const p=r.pts[Math.floor(r.pts.length*rnd(.3,.7))];
@@ -295,21 +327,27 @@ function reset(){
   level=startZone*10+1;Z=ZONES[startZone];
   vines=[{x:160,L:210*LK,A:.72,ph:0,w:TAU/2.1}];nanas=[];
   while(vines.length<6)addVine();
-  mon={on:0,from:0,r:vines[0].L*.9,x:0,y:0,vx:0,vy:0,rot:0,spin:0,gone:false};
-  camX=(vines[0].x+vines[1].x)/2-W/2;
+  mon={on:0,from:0,r:vines[0].L*.9,x:0,y:0,vx:0,vy:0,rot:0,spin:0,gone:false,grip:0,grip0:1,warned:false,hide:false};
+  camX=camFor(vines[0],vines[1]);
   streak=0;bananas=0;floaters=[];parts=[];chomp=null;nearMiss=999;
+  rise=0;waitT=0;warnedRise=false;shake=0;bats=[];batT=3;boss=null;
   setLevel(true);
 }
 function setLevel(first){
   const nz=zoneOf(level),zoneChange=first||ZONES[nz]!==Z;Z=ZONES[nz];
   if(nz>unlocked){unlocked=nz;store.set('zone',unlocked)}
   goal=goalOf(level);swings=0;timeLeft=timeOf(level);
+  const bl=isBoss(level);
+  boss=bl?{phase:'idle',next:2.4,t:0,x:0,top:0,hit:false,king:level===99}:null;
   $('lvl').textContent='Level '+level+' / 99';
-  $('banZ').textContent=zoneChange?'Zone '+(nz+1)+': '+Z.n:'';
-  $('banT').textContent=level===99?'Final level!':'Level '+level;
+  $('banZ').textContent=bl?(level===99?'Final boss':'Boss level'):zoneChange?'Zone '+(nz+1)+': '+Z.n:'';
+  $('banT').textContent=level===99?'King Snapjaw!':bl?'Snapjaw’s guard!':'Level '+level;
   $('banS').textContent=goal+' swings in '+timeLeft+' seconds';
+  const tip=bl?'The croc leaps where you hang. Watch for bubbles and keep moving!':zoneChange?Z.tip:'';
+  $('banTip').textContent=tip;$('banTip').hidden=!tip;
   const b=$('ban');b.hidden=true;void b.offsetWidth;b.hidden=false;
-  banT=zoneChange?1.8:1.2;state='play';hud();
+  banT=tip?3:1.2;state='play';hud();music.update();
+  if(bl&&!first)SFX.rumble();
 }
 function hud(){
   $('sw').innerHTML=swings+'<small> / '+goal+'</small>';
@@ -320,22 +358,113 @@ function hud(){
   $('nb').textContent=bananas;
 }
 
-function beep(f,d,type='sine',to=f,vol=.15){
-  if(muted)return;
+// ---------- sound: effects and a jungle soundtrack, all made in code ----------
+let sfxOut=null,musOut=null,noiseBuf=null,musicOn=store.get('music',true);
+function audio(){
+  if(ac)return ac;
   try{
-    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-    const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
-    o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    sfxOut=ac.createGain();sfxOut.gain.value=muted?0:1;sfxOut.connect(ac.destination);
+    musOut=ac.createGain();musOut.gain.value=.28;musOut.connect(ac.destination);
+    noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+    const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  }catch(e){ac=null}
+  return ac;
+}
+function tone(f,d,type='sine',to=f,vol=.15,at=0,out=sfxOut){
+  if(!ac||!out)return;
+  try{
+    const n=ac.currentTime+Math.max(0,at),o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),n+d);
     g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+d);
-    o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d);
+    o.connect(g).connect(out);o.start(n);o.stop(n+d+.02);
   }catch(e){}
 }
+function hiss(d,vol,type,f,to=f,at=0,out=sfxOut){
+  if(!ac||!out||!noiseBuf)return;
+  try{
+    const n=ac.currentTime+Math.max(0,at),s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
+    s.buffer=noiseBuf;fl.type=type;fl.frequency.setValueAtTime(f,n);fl.frequency.exponentialRampToValueAtTime(to,n+d);
+    g.gain.setValueAtTime(vol,n);g.gain.exponentialRampToValueAtTime(.001,n+d);
+    s.connect(fl).connect(g).connect(out);s.start(n,Math.random()*.5);s.stop(n+d+.02);
+  }catch(e){}
+}
+// Mango's voice: a buzzy tone through a vowel-like filter
+function hoo(f0,f1,d,at=0,vol=.2){
+  if(!ac||!sfxOut)return;
+  try{
+    const n=ac.currentTime+at,o=ac.createOscillator(),bp=ac.createBiquadFilter(),g=ac.createGain();
+    o.type='sawtooth';o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f1,n+d*.8);
+    bp.type='bandpass';bp.frequency.setValueAtTime(f0*1.8,n);bp.Q.value=4;
+    g.gain.setValueAtTime(.001,n);g.gain.exponentialRampToValueAtTime(vol,n+.025);g.gain.exponentialRampToValueAtTime(.001,n+d);
+    o.connect(bp).connect(g).connect(sfxOut);o.start(n);o.stop(n+d+.02);
+  }catch(e){}
+}
+const SFX={
+  start(){tone(520,.12,'triangle',780);hoo(500,720,.14,.05)},
+  release(){hiss(.18,.12,'bandpass',800,2400)},
+  boing(){tone(200,.3,'sine',700,.18)},
+  catch(){hoo(480,640,.12)},
+  perfect(){hoo(460,660,.12);hoo(500,760,.14,.14);tone(1320,.15,'triangle',1760,.06,.1)},
+  banana(g){tone(990,.1,'sine',1500,.12);tone(1480,.14,'triangle',1480,.06,.06);if(g)tone(1760,.2,'triangle',2400,.08,.12)},
+  clear(){[660,880,990,1320].forEach((f,i)=>tone(f,.18,'triangle',f,.12,i*.09))},
+  fall(){hoo(720,300,.6,0,.22)},
+  snap(){hiss(.09,.5,'highpass',1800);tone(900,.04,'square',700,.12);tone(120,.22,'square',45,.25)},
+  splash(){hiss(.6,.35,'bandpass',1400,300)},
+  crack(){hiss(.14,.45,'highpass',2500,1200);tone(220,.12,'sawtooth',70,.15)},
+  slip(){tone(500,.3,'sine',250,.08)},
+  bat(){tone(2600,.05,'square',3400,.04);tone(2800,.05,'square',3600,.04,.08)},
+  bonk(){tone(300,.15,'square',120,.15);hoo(700,400,.25,.05)},
+  rumble(){tone(55,.9,'sawtooth',38,.14);hiss(.9,.1,'lowpass',300,120)},
+  wind(){hiss(.8,.08,'bandpass',500,900)},
+  thunder(){hiss(1.2,.25,'lowpass',400,80);tone(50,1,'sawtooth',30,.1)},
+  timeup(){tone(300,.4,'sawtooth',120,.12)},
+  win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',f,.13,i*.13));hoo(500,800,.2,1);hoo(520,820,.2,1.22);hoo(800,600,.4,1.45)}
+};
+const beep=(f,d,type,to,vol)=>tone(f,d,type,to,vol);
+const mf=m=>440*Math.pow(2,(m-69)/12);
+// A looping marimba-and-bongo groove. Each zone gets its own key, tempo and melody; boss levels go minor and faster.
+const music={timer:null,next:0,step:0,zone:0,boss:false,
+  update(){this.zone=zoneOf(level);this.boss=!!boss},
+  start(){if(!musicOn||!audio()||this.timer)return;this.next=ac.currentTime+.08;this.step=0;this.timer=setInterval(()=>this.tick(),30)},
+  stop(){clearInterval(this.timer);this.timer=null},
+  tick(){
+    if(!ac||ac.state!=='running')return;
+    if(this.next<ac.currentTime)this.next=ac.currentTime+.02;
+    const spb=60/(98+this.zone*3+(this.boss?14:0))/4;
+    while(this.next<ac.currentTime+.15){this.play(this.step,this.next-ac.currentTime);this.next+=spb;this.step++}
+  },
+  play(s,at){
+    const z=this.zone,O=musOut,minor=this.boss||[4,6,7,8].includes(z);
+    const sc=minor?[0,3,5,7,10]:[0,2,4,7,9],root=[57,60,55,62,58,53,57,52,50,60][z];
+    const bar=Math.floor(s/16)%4,st=s%16,prog=minor?[0,8,10,7]:[0,5,7,5],b=root-12+prog[bar];
+    if(st===0||st===8||(this.boss&&st===12))tone(150,.14,'sine',45,.45,at,O);
+    if(st%2===0)hiss(.03,st%4===2?.05:.03,'highpass',7000,7000,at,O);
+    if(st===3||st===6||st===11||st===14)tone(st%2?330:260,.08,'sine',220,.14,at,O);
+    if(st===0||st===10)tone(mf(b),.35,'triangle',mf(b),.2,at,O);
+    if(st===6)tone(mf(b+7),.2,'triangle',mf(b+7),.14,at,O);
+    const k=s%32,seed=z*97+(this.boss?500:0);
+    if(st%2===0&&hash(seed+k*13)<.55){
+      const f=mf(root+prog[bar]%12+sc[Math.floor(hash(seed+k*7)*sc.length)]+(hash(seed+k)>.7?12:0));
+      tone(f,.22,'sine',f,.09,at,O);tone(f*4,.05,'sine',f*4,.02,at,O);
+    }
+    if(this.boss&&st===0&&bar%2===0)tone(mf(root-24),1.6,'sawtooth',mf(root-24),.05,at,O);
+  }
+};
+function setMuted(m){muted=m;if(sfxOut)sfxOut.gain.value=m?0:1}
 
 function release(){
   if(state!=='play'||mon.on<0)return;
-  const v=vines[mon.on];[mon.vx,mon.vy]=launch(mon.r,ang(v),angV(v));
+  const v=vines[mon.on];[mon.vx,mon.vy]=launchAt(v,mon.r,v.ph,v.rate||v.w);
   mon.spin=Math.sign(mon.vx||1)*rnd(4,7);mon.from=mon.on;mon.on=-1;nearMiss=999;
-  beep(420,.18,'triangle',760);
+  SFX.release();if(v.spring){SFX.boing();burst(mon.x,mon.y,10,'#ff8fb0',200)}
+}
+// let go without choosing to: a mossy vine slipped or a cracked vine snapped
+function dropOff(msg){
+  const v=vines[mon.on],a=ang(v),av=angV(v);
+  mon.vx=mon.r*av*Math.cos(a)-(v.slide||0)*Math.sin(v.ph)*(v.rate||v.w);mon.vy=-mon.r*av*Math.sin(a);
+  mon.spin=rnd(-5,5);mon.from=mon.on;mon.on=-1;nearMiss=999;
+  addFloat(msg,mon.x,mon.y-50,'#ff6b4a');
 }
 function addFloat(txt,x,y,col){floaters.push({txt,x,y,col,life:1})}
 function burst(x,y,n,col,up=420){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-160,160),vy:rnd(-up,-80),life:rnd(.5,1),col})}
@@ -348,30 +477,91 @@ function stepVines(dt){
     v.rate=rate;v.ph+=rate*dt;
   }
 }
+// every way a run ends in the jaws
+function eaten(kind){
+  if(mon.gone)return;
+  state='dying';mon.gone=true;
+  if(kind==='boss'){reason='boss';mon.hide=true;shake=Math.max(shake,14);burst(mon.x,mon.y,24,'#fff8e6',300);SFX.fall();setTimeout(gameOver,1300);return}
+  const close=kind==='fall'&&nearMiss<75&&reason!=='time';
+  if(kind==='swamp')reason='swamp';else if(close)reason='close';
+  burst(mon.x,waterY(),26,'#bfeff0');SFX.splash();SFX.fall();
+  if(close)addFloat('So close!',mon.x,waterY()-120,'#ffb02e');
+  chomp={x:mon.x,t:0};
+  setTimeout(()=>{SFX.snap();shake=Math.max(shake,10)},380);
+  setTimeout(gameOver,950);
+}
 function update(dt){
   t+=dt;stepVines(dt);
   if(banT>0){banT-=dt;if(banT<=0)$('ban').hidden=true}
-  if(state==='play'){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;timeUp()}}
-  if(mon.on>=0){
-    const v=vines[mon.on],a=ang(v);
-    mon.r+=(v.L*.9-mon.r)*Math.min(1,dt*2.5);
-    mon.x=v.x+mon.r*Math.sin(a);mon.y=AY+mon.r*Math.cos(a);mon.rot=a;
-  }else if(!mon.gone){
-    mon.vy+=G*dt;mon.x+=mon.vx*dt;mon.y+=mon.vy*dt;mon.rot+=mon.spin*dt;
+  const playing=state==='play';
+  if(playing){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;timeUp()}}
+  if(mon.on>=0&&!mon.gone){
+    const v=vines[mon.on];
+    let target=v.L*.9;
+    if(mon.grip0>0&&mon.grip>0&&state==='play'){
+      mon.grip-=dt;const left=mon.grip/mon.grip0;
+      if(v.moss)target=v.L*(.9+.22*(1-left));
+      if(left<.35&&!mon.warned){mon.warned=true;addFloat(v.moss?'Slipping!':'Cracking!',mon.x,mon.y-50,'#ffb02e');v.moss?SFX.slip():SFX.crack()}
+      if(mon.grip<=0){
+        if(v.snap){v.broken=true;SFX.crack();shake=Math.max(shake,8);burst(mon.x,mon.y-40,14,'#7a5a2a',200);dropOff('Snap!')}
+        else{SFX.slip();dropOff('Slipped!')}
+      }
+    }
+    if(mon.on>=0){
+      const a=ang(v);
+      mon.r+=(target-mon.r)*Math.min(1,dt*(v.moss?6:2.5));
+      mon.x=anchorX(v,v.ph)+mon.r*Math.sin(a);mon.y=AY+mon.r*Math.cos(a);mon.rot=a;
+      if(Z.water&&playing){ // Firefly Swamp: the water creeps up while you wait
+        waitT+=dt;const f=Math.min(1,Math.max(0,(waitT-2.5)/7)),room=Math.max(0,riverY()-(AY+mon.r+95));
+        rise+=(f*room-rise)*Math.min(1,dt*3);
+        if(f>.35&&!warnedRise){warnedRise=true;addFloat('The swamp is rising!',mon.x,mon.y-70,'#9fe8b0')}
+        if(f>=1)eaten('swamp');
+      }
+    }
+  }
+  if(!Z.water)rise=0;
+  if(mon.on<0&&!mon.gone){
     const ni=mon.from+1,v=vines[ni];
-    if(v&&state==='play'){
-      const a=ang(v),tx=v.x+v.L*Math.sin(a),ty=AY+v.L*Math.cos(a);
+    if(v&&v.wind)mon.vx+=v.wind*dt;
+    mon.vy+=G*dt;mon.x+=mon.vx*dt;mon.y+=mon.vy*dt;mon.rot+=mon.spin*dt;
+    if(v&&playing){
+      const ax=anchorX(v,v.ph),a=ang(v),tx=ax+v.L*Math.sin(a),ty=AY+v.L*Math.cos(a);
       nearMiss=Math.min(nearMiss,Math.hypot(mon.x-tx,mon.y-ty));
-      const r=grabAt(v.x,v.L,a,mon.x,mon.y);
+      const r=grabAt(ax,v.L,a,mon.x,mon.y);
       if(r>=0)caught(ni,v,r);
     }
-    if(mon.y>riverY()-6){
-      const close=nearMiss<75&&reason!=='time';
-      state='dying';mon.gone=true;burst(mon.x,riverY(),26,'#bfeff0');
-      if(close){reason='close';addFloat('So close!',mon.x,riverY()-120,'#ffb02e')}
-      chomp={x:mon.x,t:0};beep(180,.5,'sawtooth',60,.18);
-      setTimeout(()=>beep(90,.25,'square',40,.2),380);
-      setTimeout(gameOver,950);
+    if(mon.on<0&&mon.y>waterY()-6)eaten('fall');
+  }
+  // bats (Twilight Vale, Golden Temple): they only hurt while you're flying
+  if(Z.bats&&playing){
+    batT-=dt;
+    if(batT<=0){
+      batT=rnd(2,3.4)-zi()*.05;const L=vines[mon.on>=0?mon.on:mon.from].L;
+      bats.push({x:camX+W+40,y:AY+rnd(.5,1.15)*L,vx:-rnd(150,230),ph:rnd(0,TAU),hit:false});SFX.bat();
+    }
+  }
+  for(const b of bats){
+    b.x+=b.vx*dt;b.ph+=dt*14;b.y+=b.hit?-180*dt:Math.sin(t*3+b.ph*.1)*25*dt;
+    if(!b.hit&&!mon.gone&&mon.on<0&&playing){
+      const bx=mon.x+30*Math.sin(mon.rot),by=mon.y+30*Math.cos(mon.rot);
+      if(Math.hypot(b.x-bx,b.y-by)<34||Math.hypot(b.x-mon.x,b.y-mon.y)<30){
+        b.hit=true;mon.vx*=.25;mon.vy=Math.max(mon.vy,120);mon.spin=14;shake=Math.max(shake,7);
+        SFX.bonk();addFloat('Bat attack!',mon.x,mon.y-50,'#ff6b4a');
+      }
+    }
+  }
+  bats=bats.filter(b=>b.x>camX-80&&b.y>-60);
+  // boss: the croc leaps at the spot where you were hanging
+  if(boss&&(playing||state==='dying'))boss.t+=dt;
+  if(boss&&playing&&!mon.gone){
+    if(boss.phase==='idle'){boss.next-=dt;if(boss.next<=0){boss.phase='warn';boss.t=0;boss.x=mon.x;boss.top=mon.y-10;boss.warn=Math.max(.7,1.2-zi()*.05-(boss.king?.1:0));SFX.rumble()}}
+    else if(boss.phase==='warn'){if(boss.t>=boss.warn){boss.phase='leap';boss.t=0;boss.hit=false}}
+    else if(boss.phase==='leap'){
+      if(!boss.hit&&boss.t>=.26){
+        boss.hit=true;SFX.snap();shake=Math.max(shake,9);
+        if(Math.abs(mon.x-boss.x)<60&&mon.y>boss.top-45)eaten('boss');
+      }
+      if(boss.t>=.95&&state==='play'){boss.phase='idle';boss.next=rnd(1.4,2.6)-zi()*.06-(boss.king?.3:0)}
     }
   }
   if(!mon.gone){
@@ -382,32 +572,36 @@ function update(dt){
         n.got=true;const worth=n.gold?5:1;bananas+=worth;
         if(state==='play')timeLeft+=n.gold?5:2;
         addFloat(n.gold?'Golden +5!':'+2s',n.x,ny-20,'#ffd23f');burst(n.x,ny,n.gold?24:12,'#ffd23f',260);
-        beep(n.gold?1200:990,.12,'sine',n.gold?2000:1500,.12);hud();
+        SFX.banana(n.gold);hud();
       }
     }
   }
   if(chomp)chomp.t+=dt;
-  const ci=mon.on>=0?mon.on:mon.from,nv=vines[ci+1]||vines[ci];
-  camX+=((vines[ci].x+nv.x)/2-W/2-camX)*Math.min(1,dt*3);
+  // camera: centre on the gap, but never let Mango's own swing leave the left edge
+  const ci=mon.on>=0?mon.on:mon.from,cv0=vines[ci],nv=vines[ci+1]||cv0;
+  const camT=camFor(cv0,nv);
+  camX+=(camT-camX)*Math.min(1,dt*3);
   for(const p of parts){p.vy+=G*.7*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
   parts=parts.filter(p=>p.life>0);
   for(const f of floaters){f.y-=50*dt;f.life-=dt*.9}
   floaters=floaters.filter(f=>f.life>0);
-  if(Z.fx==='storm'&&!reduce){flash=Math.max(0,flash-dt*1.5);if(Math.random()<dt/7){flash=.28;setTimeout(()=>beep(60,.6,'sawtooth',30,.06),300)}}
+  shake=Math.max(0,shake-dt*30);
+  if(Z.fx==='storm'){flash=Math.max(0,flash-dt*1.5);if(Math.random()<dt/7){if(!reduce)flash=.28;setTimeout(()=>SFX.thunder(),300)}}
   if(state==='play')hud();
 }
 function caught(ni,v,r){
-  mon.on=ni;mon.r=Math.max(r,v.L*.45);
+  mon.on=ni;mon.r=Math.max(r,v.L*.45);waitT=0;warnedRise=false;mon.warned=false;
+  const per=TAU/v.w;mon.grip0=mon.grip=v.snap?per*1.15+.5:v.moss?per*1.35+.6:0;
   const perfect=r>v.L*.84;streak=perfect?streak+1:0;swings++;
-  if(perfect){const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e')}
-  else addFloat('Swing!',mon.x,mon.y-40,'#fff8e6');
-  beep(perfect?880:600,.16,'square',perfect?1320:900,.08);
+  if(perfect){const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e');SFX.perfect()}
+  else{addFloat('Swing!',mon.x,mon.y-40,'#fff8e6');SFX.catch()}
   while(vines.length<ni+6)addVine();
   if(vines.length>ni+12)vines.length=ni+12;
   nanas=nanas.filter(n=>n.x>v.x-W);
+  if(vines[ni+1]&&vines[ni+1].wind)SFX.wind();
   if(swings>=goal){
-    bananas+=3;addFloat('Level clear +3',mon.x,mon.y-80,'#ffd23f');
-    beep(660,.12,'triangle',990);setTimeout(()=>beep(990,.2,'triangle',1320),120);
+    if(boss){bananas+=10;addFloat(level===99?'Snapjaw beaten!':'Boss beaten! +10',mon.x,mon.y-110,'#ffd23f')}
+    bananas+=3;addFloat('Level clear +3',mon.x,mon.y-80,'#ffd23f');SFX.clear();
     if(level>=99){win();return}
     level++;setLevel(false);
   }
@@ -415,13 +609,13 @@ function caught(ni,v,r){
 }
 function timeUp(){
   state='timeup';reason='time';$('time').classList.remove('low');
-  addFloat("Time's up!",mon.x,mon.y-60,'#ff6b4a');beep(300,.4,'sawtooth',120,.12);
+  addFloat("Time's up!",mon.x,mon.y-60,'#ff6b4a');SFX.timeup();
   if(mon.on>=0){mon.from=mon.on;mon.on=-1;mon.vx=0;mon.vy=-120;mon.spin=3}
 }
 function win(){
-  state='won';reason='win';
-  for(let i=0;i<6;i++)setTimeout(()=>{burst(mon.x+rnd(-200,200),AY+rnd(60,260),30,['#ffd23f','#ff6b4a','#8fd3ff','#fff'][i%4],500);beep(500+i*120,.2,'triangle',900+i*120)},i*250);
-  setTimeout(gameOver,2200);
+  state='won';reason='win';boss=null;SFX.win();
+  for(let i=0;i<6;i++)setTimeout(()=>burst(mon.x+rnd(-200,200),AY+rnd(60,260),30,['#ffd23f','#ff6b4a','#8fd3ff','#fff'][i%4],500),i*250);
+  setTimeout(gameOver,2400);
 }
 
 // ---------- end of run ----------
@@ -443,7 +637,7 @@ function gameOver(){
   const newBest=recordRun();
   const m=medalFor(bananas);drawMedal(m);
   const oT=$('oT');oT.className=won?'win':'';
-  oT.textContent=won?'Jungle conquered!':reason==='time'?"Time's up!":reason==='close'?'So close!':'Chomp!';
+  oT.textContent=won?'Golden Banana saved!':reason==='time'?"Time's up!":reason==='close'?'So close!':reason==='boss'?(level===99?'King Snapjaw wins!':'Snapped!'):reason==='swamp'?'Swamp chomp!':'Chomp!';
   $('fn').textContent=bananas;$('mn').textContent=m?m.n+' medal':'bananas';
   $('fl').textContent=level;$('fb').textContent=bestN;$('fbl').textContent=bestL;$('newb').hidden=!newBest||bananas===0;
   const next=MEDALS.find(x=>x.at>bananas),left=goal-swings;
@@ -451,6 +645,7 @@ function gameOver(){
   if(!newBest&&bestN-bananas<=10&&bestN>0)nudge=(bestN-bananas+1)+' more '+(bestN-bananas+1===1?'banana':'bananas')+' beats your best!';
   else if(!won&&left<=2&&left>0)nudge='Only '+left+' swing'+(left>1?'s':'')+' from level '+(level+1)+'!';
   else if(next)nudge=(next.at-bananas)+' more for '+next.n;
+  if(won)nudge='Mango beat King Snapjaw and won back the Golden Banana!';
   $('nudge').textContent=nudge;
   $('over').hidden=false;$('hud').hidden=true;$('ban').hidden=true;
   postScore().then(showRank);showRank();updToast();
@@ -459,7 +654,7 @@ function gameOver(){
 function start(){
   reason='croc';reset();
   for(const id of ['menu','over','board'])$(id).hidden=true;$('hud').hidden=false;
-  beep(520,.12,'triangle',780);$('upd').hidden=true;
+  if(audio()){try{ac.resume()}catch(e){}music.start()}SFX.start();$('upd').hidden=true;
 }
 
 // ---------- leaderboard ----------
@@ -581,7 +776,7 @@ function showMenu(){renderZones();$('over').hidden=true;$('board').hidden=true;$
 function bg(){
   const g=ctx.createLinearGradient(0,0,0,H),s=Z.sky;
   g.addColorStop(0,s[0]);g.addColorStop(.45,s[1]);g.addColorStop(.8,s[2]);g.addColorStop(1,s[3]);
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=g;ctx.fillRect(-12,-12,W+24,H+24);
   if(Z.fx==='stars')for(let i=0;i<60;i++){const x=hash(i)*W,y=AY+hash(i+99)*(riverY()-AY)*.6;ctx.fillStyle=`rgba(255,255,255,${.3+.5*Math.abs(Math.sin(t+i))*(Z.moon?1:.5)})`;ctx.fillRect(x,y,2,2)}
   const sx=W*.72,sy=AY+200,sg=ctx.createRadialGradient(sx,sy,10,sx,sy,200);
   sg.addColorStop(0,`rgba(${Z.glow},.95)`);sg.addColorStop(.25,`rgba(${Z.glow},.45)`);sg.addColorStop(1,`rgba(${Z.glow},0)`);
@@ -650,21 +845,77 @@ function leaf(x,y,r,col,rot){
   ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-r*.9,0);ctx.lineTo(r*.9,0);ctx.stroke();
   ctx.restore();
 }
+function flower(x,y,r){
+  ctx.fillStyle='#ff8fb0';for(let k=0;k<5;k++){const q=k/5*TAU+t*.5;ctx.beginPath();ctx.arc(x+Math.cos(q)*r*.6,y+Math.sin(q)*r*.6,r*.5,0,TAU);ctx.fill()}
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(x,y,r*.4,0,TAU);ctx.fill();
+}
 function drawVine(v,i){
-  const a=ang(v),x=v.x-camX,dx=Math.sin(a),dy=Math.cos(a),bend=8*Math.sign(angV(v));
-  const tx=x+v.L*dx,ty=AY+v.L*dy,mx=x+v.L*.5*dx-dy*bend,my=AY+v.L*.5*dy+dx*bend;
+  const a=ang(v),x=anchorX(v,v.ph)-camX,dx=Math.sin(a),dy=Math.cos(a),bend=8*Math.sign(angV(v));
+  const ridden=mon.on===i&&!mon.gone,jit=ridden&&mon.warned&&v.snap?Math.sin(t*70)*2:0,L=v.broken?v.L*.3:v.L;
+  if(v.slide){ // rope rail the anchor slides along
+    const l=v.x-v.slide-14-camX,r=v.x+v.slide+14-camX;
+    ctx.strokeStyle='#3e2715';ctx.lineWidth=2;for(const e of [l,r]){ctx.beginPath();ctx.moveTo(e,AY-4);ctx.lineTo(e,AY+9);ctx.stroke()}
+    ctx.strokeStyle='#e0bd7a';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(l,AY+9);ctx.lineTo(r,AY+9);ctx.stroke();
+    ctx.fillStyle='#3e2715';for(const e of [l,r]){ctx.beginPath();ctx.arc(e,AY+9,4.5,0,TAU);ctx.fill()}
+  }
+  const tx=x+L*dx+jit,ty=AY+L*dy,mx=x+L*.5*dx-dy*bend,my=AY+L*.5*dy+dx*bend;
+  const dk=v.snap?'#6b4a22':v.moss?'#4f6a3a':'#2f6b2a',lt=v.snap?'#a07a44':v.moss?'#8fae6a':'#5aa84a';
   ctx.lineCap='round';
-  ctx.strokeStyle='#2f6b2a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x,AY);ctx.quadraticCurveTo(mx,my,tx,ty);ctx.stroke();
-  ctx.strokeStyle='#5aa84a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-1,AY);ctx.quadraticCurveTo(mx-1,my,tx-1,ty);ctx.stroke();
-  for(let d=34;d<v.L-10;d+=34){const side=(d/34)%2?1:-1;leaf(x+d*dx+side*7,AY+d*dy,9,'#3f9a45',a+side*.9)}
-  ctx.fillStyle='#3e2715';ctx.beginPath();ctx.arc(x,AY,6,0,TAU);ctx.fill();
+  ctx.strokeStyle=dk;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x,AY);ctx.quadraticCurveTo(mx,my,tx,ty);ctx.stroke();
+  ctx.strokeStyle=lt;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-1,AY);ctx.quadraticCurveTo(mx-1,my,tx-1,ty);ctx.stroke();
+  for(let d=34;d<L-10;d+=34){
+    const side=(d/34)%2?1:-1,px=x+d*dx,py=AY+d*dy;
+    if(v.spring)flower(px+side*8,py,7);
+    else if(v.moss){ctx.fillStyle='rgba(143,174,106,.9)';ctx.beginPath();ctx.ellipse(px+side*3,py,7,4,a,0,TAU);ctx.fill();ctx.fillStyle='rgba(200,220,170,.7)';ctx.beginPath();ctx.ellipse(px-side*2,py+6,4,9,a,0,TAU);ctx.fill()}
+    else leaf(px+side*7,py,9,v.snap?'#7a8a3a':'#3f9a45',a+side*.9);
+  }
+  if(v.snap&&!v.broken){ // cracks
+    ctx.strokeStyle='#2a1a08';ctx.lineWidth=2;
+    for(const f of [.45,.7]){const px=x+L*f*dx,py=AY+L*f*dy;ctx.beginPath();ctx.moveTo(px-5*dy,py+5*dx);ctx.lineTo(px+2*dx,py-2*dy+2);ctx.lineTo(px+5*dy,py-5*dx);ctx.stroke()}
+  }
+  if(v.spring){ // coil spring at the top
+    ctx.strokeStyle='#ff8fb0';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x,AY);
+    for(let k=1;k<=6;k++)ctx.lineTo(x+(k%2?6:-6),AY+k*3);ctx.stroke();
+  }
+  if(v.slide){ctx.strokeStyle='#e0bd7a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,AY+9,7,0,TAU);ctx.stroke()}
+  else{ctx.fillStyle='#3e2715';ctx.beginPath();ctx.arc(x,AY,6,0,TAU);ctx.fill()}
   const target=mon.on>=0?mon.on+1:mon.from+1;
-  if(i===target&&state==='play'){
+  if(i===target&&state==='play'&&!v.broken){
     const pulse=.5+.5*Math.sin(t*6);
     ctx.strokeStyle=`rgba(255,176,46,${.45+.4*pulse})`;ctx.lineWidth=5;
     ctx.beginPath();ctx.moveTo(x+v.L*.84*dx,AY+v.L*.84*dy);ctx.lineTo(tx,ty);ctx.stroke();
   }
-  ctx.fillStyle='#2f6b2a';ctx.beginPath();ctx.arc(tx,ty,5,0,TAU);ctx.fill();
+  if(v.broken){ctx.strokeStyle=dk;ctx.lineWidth=3;for(const o of [-5,0,5]){ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+o,ty+9);ctx.stroke()}}
+  else{ctx.fillStyle=dk;ctx.beginPath();ctx.arc(tx,ty,5,0,TAU);ctx.fill()}
+}
+function drawGrip(){ // a shrinking ring shows how long you can hold a mossy or cracked vine
+  if(mon.on<0||mon.gone||!(mon.grip0>0&&mon.grip>0)||state!=='play')return;
+  const left=mon.grip/mon.grip0,x=mon.x-camX,y=mon.y-4;
+  ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.arc(x,y,17,0,TAU);ctx.stroke();
+  ctx.strokeStyle=left>.35?'#ffd23f':'#ff6b4a';ctx.beginPath();ctx.arc(x,y,17,-Math.PI/2,-Math.PI/2+left*TAU);ctx.stroke();
+}
+function drawBat(b){
+  const x=b.x-camX,y=b.y,f=Math.sin(b.ph);
+  ctx.save();ctx.translate(x,y);ctx.fillStyle='#2a1838';
+  for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(s*18,-14-f*10,s*36,-4-f*16);ctx.lineTo(s*28,5);ctx.quadraticCurveTo(s*18,0,s*8,7);ctx.closePath();ctx.fill()}
+  ctx.beginPath();ctx.ellipse(0,2,9,11,0,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-7,-6);ctx.lineTo(-5,-15);ctx.lineTo(-1,-8);ctx.moveTo(7,-6);ctx.lineTo(5,-15);ctx.lineTo(1,-8);ctx.fill();
+  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(-3.5,-1,2,0,TAU);ctx.arc(3.5,-1,2,0,TAU);ctx.fill();
+  ctx.restore();
+}
+function drawWind(){ // arrow shows the gust that will push you on the next jump
+  if(state!=='play'||mon.gone)return;
+  const v=vines[(mon.on>=0?mon.on:mon.from)+1];if(!v||!v.wind)return;
+  const dir=Math.sign(v.wind),len=36+Math.abs(v.wind)/300*50,cx=W/2,cy=AY+34;
+  ctx.globalAlpha=.9;ctx.fillStyle='rgba(15,51,36,.62)';ctx.beginPath();ctx.ellipse(cx,cy,len/2+38,20,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#e6f6ff';ctx.fillStyle='#e6f6ff';ctx.lineWidth=4;ctx.lineCap='round';
+  const x0=cx-dir*len/2+12,x1=cx+dir*len/2+12;
+  ctx.beginPath();ctx.moveTo(x0,cy);ctx.lineTo(x1,cy);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1+dir*6,cy);ctx.lineTo(x1-dir*6,cy-7);ctx.lineTo(x1-dir*6,cy+7);ctx.closePath();ctx.fill();
+  ctx.font='800 14px Nunito, sans-serif';ctx.textAlign='center';ctx.fillText('Wind',cx-len/2-10,cy+5);
+  ctx.globalAlpha=.35;ctx.lineWidth=2;
+  for(let k=0;k<7;k++){const y=AY+80+hash(k)*(riverY()-AY-160),x=((hash(k+3)*W+dir*t*260)%W+W)%W;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-dir*30,y);ctx.stroke()}
+  ctx.globalAlpha=1;
 }
 function drawNana(n){
   const x=n.x-camX,y=AY+n.dy+Math.sin(t*3+n.bob)*4;
@@ -682,7 +933,7 @@ function drawNana(n){
   ctx.restore();
 }
 function drawMonkey(){
-  if(mon.gone&&chomp&&chomp.t>.45)return;
+  if(mon.hide||(mon.gone&&chomp&&chomp.t>.45))return;
   ctx.save();ctx.translate(mon.x-camX,mon.y);ctx.rotate(-mon.rot);ctx.scale(1.15,1.15);
   const fly=mon.on<0;
   ctx.strokeStyle='#6b3f22';ctx.lineWidth=5;ctx.lineCap='round';
@@ -707,7 +958,7 @@ function drawMonkey(){
   ctx.restore();
 }
 function river(){
-  const ry=riverY();
+  const ry=waterY();
   ctx.fillStyle='#4a3a22';ctx.fillRect(0,ry-8,W,10);
   const g=ctx.createLinearGradient(0,ry,0,H);g.addColorStop(0,Z.riv[0]);g.addColorStop(1,Z.riv[1]);
   ctx.fillStyle=g;ctx.fillRect(0,ry,W,H-ry);
@@ -733,11 +984,8 @@ function lurk(x,y,f){
   ctx.fillStyle='#111';ctx.fillRect(33.3,-5.5,1.4,5);ctx.fillRect(21.3,-5.5,1.4,5);
   ctx.restore();
 }
-function bigCroc(x,ry,ct){
-  const rise=Math.min(1,ct/.3),open=ct<.42?Math.min(1,ct/.2):Math.max(0,1-(ct-.42)/.08);
-  const sink=ct>1?Math.min(1,(ct-1)/.4):0,y=ry+40-rise*70+sink*60,jaw=open*.9;
+function crocHead(jaw){
   const skin='#4f7a2c',dark='#36571d';
-  ctx.save();ctx.translate(x,y);
   ctx.save();ctx.rotate(jaw*.45);
   ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(70,2);ctx.lineTo(70,16);ctx.lineTo(-30,22);ctx.fill();
   ctx.fillStyle='#fff';for(let k=-20;k<66;k+=11){ctx.beginPath();ctx.moveTo(k,2);ctx.lineTo(k+5,-7);ctx.lineTo(k+10,2);ctx.fill()}
@@ -749,8 +997,58 @@ function bigCroc(x,ry,ct){
   ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(-14,-29,5.5,0,TAU);ctx.fill();
   ctx.fillStyle='#111';ctx.fillRect(-15,-34,2.2,10);
   ctx.fillStyle=dark;ctx.beginPath();ctx.arc(68,-14,3,0,TAU);ctx.fill();
-  ctx.restore();ctx.restore();
+  ctx.restore();
+}
+function bigCroc(x,ry,ct){
+  const rise=Math.min(1,ct/.3),open=ct<.42?Math.min(1,ct/.2):Math.max(0,1-(ct-.42)/.08);
+  const sink=ct>1?Math.min(1,(ct-1)/.4):0,y=ry+40-rise*70+sink*60;
+  ctx.save();ctx.translate(x,y);crocHead(open*.9);ctx.restore();
   ctx.fillStyle=Z.riv[0]+'dd';ctx.fillRect(x-60,ry+14,160,60);
+}
+function drawBoss(){
+  if(!boss)return;
+  const x=boss.x-camX,ry=waterY(),bt=boss.t;
+  if(boss.phase==='warn'&&state==='play'){
+    ctx.strokeStyle='rgba(230,255,250,.8)';ctx.lineWidth=2;
+    for(let k=0;k<7;k++){const bx=x+Math.sin(t*6+k*1.7)*34,by=ry+12-((t*50+k*11)%22);ctx.beginPath();ctx.arc(bx,by,2.5+k%3,0,TAU);ctx.stroke()}
+    lurk(x-28,ry+6,1);
+    ctx.globalAlpha=.6+.4*Math.sin(t*14);ctx.textAlign='center';ctx.font='40px "Luckiest Guy", Nunito, sans-serif';
+    ctx.fillStyle='#6b1a0a';ctx.fillText('!',x,ry-26);ctx.fillStyle='#ff6b4a';ctx.fillText('!',x,ry-29);ctx.globalAlpha=1;
+  }
+  if(boss.phase!=='leap')return;
+  const top=boss.top,y=bt<.28?ry+60+(top-ry-60)*(bt/.28):bt<.55?top:top+(ry+110-top)*Math.min(1,(bt-.55)/.4);
+  const sc=boss.king?1.3:1.1,neck=y+40*sc;
+  ctx.fillStyle='#4f7a2c';ctx.fillRect(x-28*sc,neck,56*sc,Math.max(0,ry+30-neck));
+  ctx.fillStyle='#a9c46a';ctx.fillRect(x-10*sc,neck,20*sc,Math.max(0,ry+30-neck));
+  ctx.fillStyle='#36571d';
+  for(let yy=neck+8;yy<ry+20;yy+=16)for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(x+s*28*sc,yy);ctx.lineTo(x+s*36*sc,yy+6);ctx.lineTo(x+s*28*sc,yy+12);ctx.fill()}
+  ctx.save();ctx.translate(x,neck);ctx.rotate(-Math.PI/2);ctx.scale(sc,sc);crocHead(bt<.26?1:0);ctx.restore();
+  if(boss.king){ // King Snapjaw's crown
+    const cy=neck-12*sc;ctx.fillStyle='#ffd23f';ctx.strokeStyle='#a86400';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x+30,cy);ctx.lineTo(x+30,cy-22);ctx.lineTo(x+44,cy-10);ctx.lineTo(x+52,cy-28);ctx.lineTo(x+60,cy-10);ctx.lineTo(x+74,cy-22);ctx.lineTo(x+74,cy);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  ctx.fillStyle=Z.riv[0]+'e6';ctx.fillRect(x-80,ry+14,160,H-ry);
+}
+let dk=null,dctx=null;
+function drawDark(){ // Moonlit Jungle: only Mango's glow, bananas and the firefly on the next vine light the way
+  if(!Z.dark||state==='menu')return;
+  if(!dk){dk=document.createElement('canvas');dctx=dk.getContext('2d')}
+  if(dk.width!==cv.width||dk.height!==cv.height){dk.width=cv.width;dk.height=cv.height}
+  dctx.setTransform(1,0,0,1,0,0);dctx.globalCompositeOperation='source-over';dctx.clearRect(0,0,dk.width,dk.height);
+  dctx.fillStyle='rgba(4,8,24,.86)';dctx.fillRect(0,0,dk.width,dk.height);
+  dctx.setTransform(S*dpr,0,0,S*dpr,0,0);dctx.globalCompositeOperation='destination-out';
+  const hole=(x,y,r,a)=>{const g=dctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.fillRect(x-r,y-r,r*2,r*2)};
+  if(!mon.hide)hole(mon.x-camX,mon.y+30,150,1);
+  const v=vines[(mon.on>=0?mon.on:mon.from)+1];let ff=null;
+  if(v&&!v.broken){
+    const a=ang(v),ax=anchorX(v,v.ph)-camX,lit=.35+.65*(Math.sin(t*2.4)+1)/2;
+    for(let d=.15;d<=1.01;d+=.17)hole(ax+v.L*d*Math.sin(a),AY+v.L*d*Math.cos(a),70,lit*.9);
+    ff=[ax+v.L*.95*Math.sin(a),AY+v.L*.95*Math.cos(a),lit];
+  }
+  for(const n of nanas)if(!n.got)hole(n.x-camX,AY+n.dy,42,.8);
+  hole(W*.72,AY+200,90,.5);
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dk,0,0);ctx.restore();
+  if(ff){const g=ctx.createRadialGradient(ff[0],ff[1],0,ff[0],ff[1],18);g.addColorStop(0,`rgba(230,255,150,${ff[2]})`);g.addColorStop(1,'rgba(230,255,150,0)');ctx.fillStyle=g;ctx.fillRect(ff[0]-18,ff[1]-18,36,36)}
 }
 function fx(){
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x-camX,p.y,4,0,TAU);ctx.fill()}
@@ -763,11 +1061,13 @@ function fx(){
 }
 function render(){
   ctx.setTransform(S*dpr,0,0,S*dpr,0,0);
+  if(shake>0&&!reduce)ctx.translate(rnd(-shake,shake)*.5,rnd(-shake,shake)*.5);
   bg();
   for(let i=0;i<vines.length;i++){const v=vines[i];if(v.x-camX>-350&&v.x-camX<W+350)drawVine(v,i)}
   canopy();
   for(const n of nanas)if(!n.got)drawNana(n);
-  drawMonkey();river();weather();fx();
+  for(const b of bats)drawBat(b);
+  drawMonkey();drawGrip();river();drawBoss();weather();drawDark();fx();drawWind();
   if(state==='play'&&level===1&&swings===0&&mon.on===0){
     const y=riverY()-120;ctx.textAlign='center';ctx.font='800 20px Nunito, sans-serif';
     ctx.fillStyle='rgba(15,51,36,.75)';ctx.fillText('Let go as you swing forward',W/2+1,y+2);
@@ -811,7 +1111,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.07-7';
+const VERSION='2026.12.07-8';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -823,9 +1123,9 @@ function pause(){
   if(state!=='play')return;
   prev=state;state='paused';
   $('pInfo').textContent='Level '+level+' · '+bananas+(bananas===1?' banana':' bananas')+' · '+Math.ceil(timeLeft)+'s left';
-  $('paused').hidden=false;$('resume').focus();updToast();
+  $('paused').hidden=false;$('resume').focus();updToast();try{ac&&ac.suspend()}catch(e){}
 }
-function resume(){if(state!=='paused')return;state=prev;$('paused').hidden=true;updToast()}
+function resume(){if(state!=='paused')return;state=prev;$('paused').hidden=true;updToast();try{ac&&ac.resume()}catch(e){}}
 function toMenu(){
   reset();state='menu';banT=0;
   for(const id of ['paused','over','board','ban','hud'])$(id).hidden=true;
@@ -835,14 +1135,17 @@ $('pause').addEventListener('click',pause);
 $('resume').addEventListener('click',resume);
 $('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();start()});
 $('pExit').addEventListener('click',()=>{if(recordRun())postScore();toMenu()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();try{ac&&ac.suspend()}catch(e){}}else{checkUpdate();if(ac&&state!=='paused'&&state!=='quit')try{ac.resume()}catch(e){}}});
 checkUpdate();
-function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on'}
+function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on';for(const id of ['mus1','mus2'])$(id).textContent=musicOn?'Music on':'Music off'}
 muteLbl();
 $('toBoard').addEventListener('click',()=>{saveName();boardFrom='menu';$('menu').hidden=true;openBoard()});
 $('oBoard').addEventListener('click',()=>{boardFrom='over';$('over').hidden=true;openBoard()});
 $('bClose').addEventListener('click',()=>{$('board').hidden=true;$(boardFrom).hidden=false});
-for(const id of ['mute','mute2'])$(id).addEventListener('click',()=>{muted=!muted;muteLbl();store.set('mute',muted)});
+for(const id of ['mute','mute2'])$(id).addEventListener('click',()=>{audio();setMuted(!muted);muteLbl();store.set('mute',muted)});
+for(const id of ['mus1','mus2'])$(id).addEventListener('click',()=>{musicOn=!musicOn;store.set('music',musicOn);muteLbl();if(musicOn){audio();try{ac.resume()}catch(e){}music.start()}else music.stop()});
+// browsers only allow sound after a tap: wake the audio on the first one
+addEventListener('pointerdown',()=>{if(audio()){if(ac.state==='suspended'&&state!=='paused'&&state!=='quit')ac.resume();music.start()}},{once:true});
 addEventListener('resize',resize);
 resize();reset();state='menu';$('ban').hidden=true;$('hud').hidden=true;renderZones();renderBoard();
 requestAnimationFrame(loop);initDb();

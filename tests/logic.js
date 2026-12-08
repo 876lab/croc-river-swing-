@@ -32,33 +32,41 @@ const check = (ok, msg) => { checks.push([ok, msg]); if (!ok) console.log('  FAI
 const harness = `
 const dt=1/60,out={};
 const flush=()=>{while(__timers.length)__timers.shift()()};
-// every zone draws without errors
-start();for(let z=0;z<10;z++){Z=ZONES[z];for(let f=0;f<90;f++){update(dt);render()}}
+// every zone draws without errors (including boss, bats, darkness and wind visuals)
+start();for(let z=0;z<10;z++){Z=ZONES[z];level=z*10+5;for(let f=0;f<90;f++){update(dt);render()}}
 out.zones=true;
-// vines generated at the hardest level are reachable
+// vines at the hardest level, and every zone's twisted vines, stay reachable
 let low=1;LK=1.2;for(let i=0;i<60;i++){const p={x:0,L:rnd(150,250),A:rnd(.5,.85),ph:0,w:TAU/rnd(1.3,2.6)};const [v,r]=makeVine(p,28);low=Math.min(low,r.frac)}
-out.minWindow=low;
-// bot plays: releases when its prediction says the catch will land
-function bot(maxSeconds){
+out.minWindow=low;out.twist={};
+for(let z=1;z<10;z++){level=z*10+9;const tw=twists();let lo=1,n=0,prev={x:0,L:200,A:.7,ph:0,w:TAU/2};
+  for(let i=0;i<30;i++){const [v,r]=makeVine(prev,hardOf(level),tw);lo=Math.min(lo,r.frac);if(v.spring||v.slide||v.wind||v.moss||v.snap)n++;prev=v;prev.x=0}
+  out.twist[z]={lo,n,has:!!ZONES[z].tw}}
+// bot: lets go when a simulated release would land the catch
+function bot(maxSeconds,opts={}){
   for(let f=0;f<60*maxSeconds&&state!=='over';f++){
-    if(state==='play'&&mon.on>=0){
+    if(state==='play'&&mon.on>=0&&!opts.hold){
       const v=vines[mon.on],nv=vines[mon.on+1];
-      let [vx,vy]=launch(mon.r,ang(v),angV(v)),x=mon.x,y=mon.y,ph=v.ph,ok=false;
-      for(let k=1;k<150;k++){vy+=G*dt;x+=vx*dt;y+=vy*dt;ph+=v.w*dt;if(grabAt(nv.x,nv.L,nv.A*Math.sin(ph+Math.PI),x,y)>=0){ok=true;break}}
       const lock=Math.abs(Math.atan2(Math.sin(v.ph+Math.PI-nv.ph),Math.cos(v.ph+Math.PI-nv.ph)))<.1;
-      if(ok&&lock&&Math.random()<.35)release();
+      if(lock&&Math.random()<.35&&trial(v,mon.r,v.ph,nv))release();
     }
     update(dt);render();
+    if(boss&&boss.phase==='leap')out.bossLeapt=true;
+    if(bats.length)out.batsSeen=true;
     if((state==='dying'||state==='won')&&__timers.length)flush();
   }
 }
 startZone=0;start();bot(400);out.run1={level,bananas,state,reason};
+for(const z of [1,2,3,4,5,6,7,8]){startZone=z;start();bot(45);out['z'+z]={level,state}}
+// boss level: the croc leaps
+startZone=0;start();level=10;setLevel(false);bot(40);out.boss={reason,state};
+// waiting too long in Firefly Swamp lets the water reach you
+startZone=7;start();bot(14,{hold:true});out.swamp={reason,state};
 // pause freezes the timer
 startZone=0;start();for(let f=0;f<60;f++)update(dt);const before=timeLeft;pause();for(let f=0;f<120;f++){if(state!=='paused')update(dt)}out.pauseHeld=Math.abs(timeLeft-before)<1e-9&&state==='paused';resume();out.resumed=state==='play';
 // running out of time ends the run
 timeLeft=.01;for(let f=0;f<600&&state!=='over';f++){update(dt);if(__timers.length&&state==='dying')flush()}out.timeUp={state,reason};
 // clearing level 99 wins
-startZone=9;start();level=99;goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);for(let f=0;f<200;f++){update(dt);render()}flush();out.win={state,reason};
+startZone=9;start();level=99;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);for(let f=0;f<200;f++){update(dt);render()}flush();out.win={state,reason};
 out.runs=runs.length;out.bestN=bestN;
 __out(out);
 `;
@@ -71,6 +79,14 @@ catch (e) { console.log('  FAIL script threw: ' + (e && e.stack || e)); process.
 
 check(result && result.zones, 'all 10 zones draw');
 check(result.minWindow >= 0.07, 'hardest vines leave a fair timing window (min ' + result.minWindow.toFixed(2) + ')');
+for (const [z, r] of Object.entries(result.twist)) {
+  check(r.lo >= 0.07, `zone ${+z + 1} twisted vines stay reachable (min ${r.lo.toFixed(2)})`);
+  if (r.has) check(r.n > 0, `zone ${+z + 1} actually has twisted vines`);
+}
+for (const z of [1, 2, 3, 4, 5, 6, 7, 8]) check(result['z' + z].level >= z * 10 + 1, `zone ${z + 1} plays without errors`);
+check(result.batsSeen, 'bats appear in Twilight Vale');
+check(result.bossLeapt, 'the boss croc leaps on boss levels');
+check(result.swamp.state === 'over' && result.swamp.reason === 'swamp', 'the swamp rises and gets you if you wait too long');
 check(result.run1.level >= 2, 'bot clears at least one level (reached ' + result.run1.level + ')');
 check(result.run1.state === 'over', 'run ends on the results screen');
 check(result.pauseHeld, 'pause freezes the timer');
