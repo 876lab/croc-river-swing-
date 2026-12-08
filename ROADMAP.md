@@ -41,6 +41,20 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 
 ### Stage 1: players and leaderboard (build these first, in order)
 
+- [ ] **Owner request, do first (asked 2026-12-08, paused for the owner's usage limit): harder skin unlocks + skin abilities.**
+  - Harder unlocks: Snow Mango 500 lifetime bananas, Ginger 1,500, Night Monkey 4,000, Golden Mango 10,000. Pirate Mango needs Croc Whisperer (beat 5 bosses), Ninja Mango a new award "Frenzy Master" (25 Frenzies), Croc Hunter a new award "Hardcore Legend" (clear Zone 3 in Hardcore), Yaad Mango a new award "Yaad Regular" (play the Daily on 7 different days). King Mango is unchanged. Social Monkey stays as an award without a skin.
+  - One ability per skin, active in Normal and Hardcore and OFF in the Daily Challenge (say so on the Monkeys tab):
+    - Ninja Mango, Ninja Leap: launch about 12% farther (scale velocity in release()).
+    - Golden Mango, Banana Magnet: always-on small magnet (radius about 140, slower than Frenzy's).
+    - Ginger, Long Arms: bigger grab reach (GRAB + about 10 in grabAt via a run-level bonus).
+    - Pirate Mango, Treasure Hunter: banana chance 75% to 95%, golden 10% to 18% (in addVine).
+    - King Mango, Royal Frenzy: Frenzy after 4 perfects (not 6), lasting 10 s. Update the "Perfect x/6" pill.
+    - Night Monkey, Night Vision: lighter darkness in Moonlit Jungle, and the Perfect zone starts at 80% of the vine instead of 84% (also the glowing tip).
+    - Snow Mango, Cool Grip: mossy and cracked vines hold 50% longer (grip0).
+    - Croc Hunter, Croc Sense: boss warning 50% longer, swamp rises about 35% slower.
+    - Yaad Mango, Yaad Spirit: +3 seconds at the start of every level.
+  - Show each skin's ability on its card. Update the tests (awards count, unlock thresholds) and add tests for a few abilities plus "abilities off in Daily". Existing unlocks under the old rules may re-lock; mention it in the changelog.
+
 - [x] **Owner request (done 2026-12-08):** set `LB_API` in index.html to the address `server/setup.sh` prints, once the owner sends it. Then check that the GitHub version posts and reads scores on both boards (Normal and Hardcore) and that the open board refreshes every 10 seconds.
 - [x] **Share your run (done 2026-12-08):** a "Share" button on the results screen. Use the Web Share API where it's available (GitHub Pages on phones), otherwise copy the text "I got N bananas on level L in Croc River Swing! https://876lab.github.io/croc-river-swing-/". Never claim it was sent. Include the medal and mode ("Hardcore") when relevant.
 - [x] **Challenge a friend (done 2026-12-08):** a "Beat my score" link (`#beat-<bananas>`, a plain hash per the page rules) that opens the game with a banner such as "Your friend got 85 bananas. Can you beat it?". The result screen says whether you beat it.
