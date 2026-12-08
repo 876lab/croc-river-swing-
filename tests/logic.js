@@ -73,6 +73,9 @@ unlocked=3;triesZone=3;tries=triesMax=2;saveTries();startZone=3;start();die();ou
 start();die();out.try2={tries,unlocked,startZone,msg:document.getElementById('trl').textContent};
 startZone=0;start();die();out.tryZone1={tries,unlocked};
 startZone=2;start();level=30;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);out.cleanBonus={unlocked,tries};
+// hardcore: separate progress; two failures in the newest zone send you back to zone 1
+const normalBefore=unlocked;setMode('hc');unlocked=4;triesZone=4;tries=triesMax=2;saveTries();startZone=4;start();die();start();die();
+out.hc={unlocked,startZone,msg:document.getElementById('trl').textContent};setMode('normal');out.hcSeparate=unlocked===normalBefore;
 out.runs=runs.length;out.bestN=bestN;
 __out(out);
 `;
@@ -103,6 +106,8 @@ check(result.try1.tries === 1 && result.try1.unlocked === 3 && /1 try left/.test
 check(result.try2.unlocked === 2 && result.try2.startZone === 2 && /Back to Zone 3/.test(result.try2.msg), 'second failure drops back one zone (' + JSON.stringify(result.try2) + ')');
 check(result.tryZone1.unlocked === 2 && result.tryZone1.tries === 2, 'failing an earlier zone costs no tries');
 check(result.cleanBonus.unlocked === 3 && result.cleanBonus.tries === 3, 'clearing a zone without failing gives 3 tries in the next');
+check(result.hc.unlocked === 0 && result.hc.startZone === 0 && /Back to Zone 1/.test(result.hc.msg), 'hardcore sends you back to zone 1 (' + JSON.stringify(result.hc) + ')');
+check(result.hcSeparate, 'hardcore progress does not touch normal progress');
 check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
 
 const bad = checks.filter(c => !c[0]).length;

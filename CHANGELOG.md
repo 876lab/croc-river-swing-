@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+- Hardcore mode: the same game, but failing your newest zone twice sends you back to Zone 1. It has its own progress (Normal progress is never touched) and its own leaderboard, with Normal and Hardcore tabs. Switch modes on the menu; a red level label shows you're in Hardcore.
+- Leaderboard server: a second board for Hardcore (`board=hc`); old requests still go to the Normal board.
+
 - Two tries per new zone: fail twice in your newest zone and you drop back one zone (zone 1 has no limit). Clearing a zone without failing gives 3 tries in the next one. Leaving mid-run in your newest zone uses a try, so quitting before a fall doesn't dodge it. Hearts show your tries on the zone picker, in the level pill and on the results screen.
 
 ## 2026-12-07 (later): the jungle fights back

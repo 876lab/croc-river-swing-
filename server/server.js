@@ -1,10 +1,11 @@
 // Croc River Swing leaderboard API. Node 18+, no dependencies.
 //
-//   GET    /health              -> {ok:true}
-//   GET    /scores?limit=50     -> {scores:[{id,name,bananas,level,at}], total}
-//   POST   /scores              -> body {player,name,bananas,level}; keeps each player's best run
-//                                  returns {rank,best:{...}}
-//   DELETE /scores/:id          -> admin only (Authorization: Bearer ADMIN_TOKEN)
+//   GET    /health                      -> {ok:true}
+//   GET    /scores?limit=50&board=hc    -> {scores:[{id,name,bananas,level,at}], total}
+//   POST   /scores                      -> body {board,player,name,bananas,level}; keeps each player's best run
+//                                          returns {rank,best:{...}}
+//   DELETE /scores/:id?board=hc         -> admin only (Authorization: Bearer ADMIN_TOKEN)
+// board is "normal" (the default) or "hc" (Hardcore); each has its own leaderboard.
 //
 // Settings (environment variables):
 //   PORT=8787  HOST=127.0.0.1  DATA_DIR=./data
@@ -27,14 +28,19 @@ const MAX_PLAYERS = 20000;
 
 // ---------- storage: one JSON file, written atomically ----------
 fs.mkdirSync(DATA_DIR, { recursive: true });
-let players = {}; // publicId -> {name,bananas,level,at}
-try { players = JSON.parse(fs.readFileSync(FILE, 'utf8')).players || {}; } catch (e) { if (e.code !== 'ENOENT') { console.error('Could not read', FILE, e.message); process.exit(1); } }
+const BOARDS = ['normal', 'hc'];
+const boards = { normal: {}, hc: {} }; // board -> publicId -> {name,bananas,level,at}
+try {
+  const d = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+  boards.normal = d.players || {}; boards.hc = d.hc || {};
+} catch (e) { if (e.code !== 'ENOENT') { console.error('Could not read', FILE, e.message); process.exit(1); } }
+const boardOf = v => (v === 'hc' ? 'hc' : 'normal');
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const tmp = FILE + '.tmp';
-    fs.writeFile(tmp, JSON.stringify({ players }), err => {
+    fs.writeFile(tmp, JSON.stringify({ players: boards.normal, hc: boards.hc }), err => {
       if (err) return console.error('save failed', err.message);
       fs.rename(tmp, FILE, e => e && console.error('save failed', e.message));
     });
@@ -42,13 +48,13 @@ function save() {
 }
 
 // ---------- ranking ----------
-let ranked = [];
-function rerank() {
-  ranked = Object.entries(players)
+const ranked = { normal: [], hc: [] };
+function rerank(b) {
+  ranked[b] = Object.entries(boards[b])
     .map(([id, p]) => ({ id, ...p }))
-    .sort((a, b) => b.bananas - a.bananas || b.level - a.level || a.at - b.at);
+    .sort((x, y) => y.bananas - x.bananas || y.level - x.level || x.at - y.at);
 }
-rerank();
+BOARDS.forEach(rerank);
 
 // ---------- validation ----------
 const publicId = token => crypto.createHash('sha256').update('croc:' + token).digest('hex').slice(0, 16);
@@ -109,11 +115,12 @@ const server = http.createServer(async (req, res) => {
       });
       return res.end();
     }
-    if (url.pathname === '/health') return send(res, 200, { ok: true, players: ranked.length }, origin);
+    if (url.pathname === '/health') return send(res, 200, { ok: true, players: ranked.normal.length, hardcore: ranked.hc.length }, origin);
 
     if (url.pathname === '/scores' && req.method === 'GET') {
       const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 50));
-      return send(res, 200, { scores: ranked.slice(0, limit), total: ranked.length }, origin);
+      const b = boardOf(url.searchParams.get('board'));
+      return send(res, 200, { scores: ranked[b].slice(0, limit), total: ranked[b].length }, origin);
     }
 
     if (url.pathname === '/scores' && req.method === 'POST') {
@@ -121,15 +128,16 @@ const server = http.createServer(async (req, res) => {
       let body; try { body = await readBody(req); } catch (e) { return send(res, 400, { error: 'Invalid JSON' }, origin); }
       const v = validate(body);
       if (typeof v === 'string') return send(res, 400, { error: v }, origin);
+      const b = boardOf(body.board), players = boards[b];
       const id = publicId(body.player), cur = players[id];
-      if (!cur && ranked.length >= MAX_PLAYERS) return send(res, 507, { error: 'Leaderboard is full' }, origin);
+      if (!cur && ranked[b].length >= MAX_PLAYERS) return send(res, 507, { error: 'Leaderboard is full' }, origin);
       let changed = false;
       if (!cur || v.bananas > cur.bananas || (v.bananas === cur.bananas && v.level > cur.level)) {
         players[id] = { name: v.name, bananas: v.bananas, level: v.level, at: Date.now() }; changed = true;
       } else if (cur.name !== v.name) { cur.name = v.name; changed = true; }
-      if (changed) { rerank(); save(); }
-      const rank = ranked.findIndex(r => r.id === id) + 1;
-      return send(res, 200, { rank, total: ranked.length, best: { id, ...players[id] } }, origin);
+      if (changed) { rerank(b); save(); }
+      const rank = ranked[b].findIndex(r => r.id === id) + 1;
+      return send(res, 200, { rank, total: ranked[b].length, best: { id, ...players[id] } }, origin);
     }
 
     const del = url.pathname.match(/^\/scores\/([a-f0-9]{16})$/);
@@ -138,8 +146,8 @@ const server = http.createServer(async (req, res) => {
       const ok = ADMIN_TOKEN && auth.length === ADMIN_TOKEN.length + 7 &&
         crypto.timingSafeEqual(Buffer.from(auth), Buffer.from('Bearer ' + ADMIN_TOKEN));
       if (!ok) return send(res, 401, { error: 'Not allowed' }, origin);
-      const existed = !!players[del[1]];
-      delete players[del[1]]; rerank(); save();
+      const b = boardOf(url.searchParams.get('board')), existed = !!boards[b][del[1]];
+      delete boards[b][del[1]]; rerank(b); save();
       return send(res, 200, { deleted: existed }, origin);
     }
 
@@ -150,9 +158,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => console.log(`Croc leaderboard on http://${HOST}:${PORT} (${ranked.length} players, origins: ${ORIGINS.join(' ')})`));
+server.listen(PORT, HOST, () => console.log(`Croc leaderboard on http://${HOST}:${PORT} (${ranked.normal.length} players, ${ranked.hc.length} hardcore, origins: ${ORIGINS.join(' ')})`));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
   clearTimeout(saveTimer);
-  try { fs.writeFileSync(FILE + '.tmp', JSON.stringify({ players })); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { console.error(e.message); }
+  try { fs.writeFileSync(FILE + '.tmp', JSON.stringify({ players: boards.normal, hc: boards.hc })); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { console.error(e.message); }
   process.exit(0);
 });

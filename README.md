@@ -9,7 +9,7 @@ A one-tap jungle arcade game. King Snapjaw stole the Golden Banana! Swing Mango 
 - **Bananas** are your score and add 2 seconds each. Golden bananas are worth 5.
 - Catch the glowing tip of a vine for a **Perfect** bonus.
 - Earn **Bronze, Silver, Gold, Platinum or Diamond** medals per run.
-- Reach a new zone to unlock it as a starting point. You get **2 tries** to clear your newest zone (3 if you cleared the previous one without failing). Fail both and you drop back one zone.
+- Reach a new zone to unlock it as a starting point. You get **2 tries** to clear your newest zone (3 if you cleared the previous one without failing). Fail both and you drop back one zone. In **Hardcore mode**, failing both sends you back to Zone 1. Hardcore has its own progress and its own leaderboard.
 
 ## Play it
 

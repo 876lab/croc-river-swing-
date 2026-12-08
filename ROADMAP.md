@@ -13,13 +13,14 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - `tests/`: `run.sh` runs everything. `logic.js` runs the game script headlessly with a bot player, `server.js` exercises the API, and `browser.js` clicks through the screens in Chromium at 390 px and saves screenshots to `tests/out/`.
 - Hosting: GitHub Pages from `main` at https://876lab.github.io/croc-river-swing-/
 - Claude version: https://claude.ai/artifact/B5pZfASucWua7SLBJeQDrT (same index.html plus icon files). There, the leaderboard uses the artifact's own shared database, because the artifact cannot call outside servers.
+- Modes: Normal and Hardcore. Hardcore progress uses localStorage keys prefixed `crocSwing.hc.`, and its leaderboard is `hcscores/<viewer id>` in Claude and `board=hc` on the server.
 - Leaderboard: inside Claude it uses the artifact db (`scores/<viewer id>`). On GitHub it uses the server at `LB_API` in index.html. With no server it falls back to this device only.
 
 ## Binding rules
 
 1. **Every change bumps the version.** Change `const VERSION` in index.html and `version.json` together. tests/run.sh checks that they match.
 2. **Keep it fair.** Every new vine must stay reachable: makeVine checks this, and tests/logic.js holds the minimum timing window. Never make a run unwinnable to push a purchase.
-3. **Never break saved data.** Keep the localStorage keys under `crocSwing.*` and the leaderboard document shape `{name, bananas, level, at}`. When adding a field, give it a default.
+3. **Never break saved data.** Keep the localStorage keys under `crocSwing.*` (Hardcore under `crocSwing.hc.*`) and the leaderboard document shape `{name, bananas, level, at}`. When adding a field, give it a default.
 4. **Leaderboard server.** Don't make breaking changes to the API (`GET /scores`, `POST /scores`). If you change anything in `server/`, the summary must tell the owner to re-run `sudo bash croc-river-swing-/server/setup.sh` after `git pull` on the droplet. Never touch the droplet yourself.
 5. **Player-friendly engagement.** Allowed: clear goals, levels, medals, missions and achievements, daily challenges, cosmetic unlocks, near-miss and "almost there" feedback, leaderboards, sharing. Not allowed: fake scarcity or countdown pressure to buy, paid random rewards (loot boxes), pay-to-win, guilt or nagging, hidden costs, or tricks aimed at children.
 6. **Money and sponsors.** Players may be children, so no personalized or behavioural ads. Any ad or sponsor must be clearly labelled ("Sponsored"), contextual, and capped in how often it shows. Sponsor content uses local files and plain links (`rel="sponsored noopener"`), never third-party scripts. Ad networks, payments, in-app purchases, accounts, analytics, trackers, API keys and paid services all need the owner's decision first. Research them and write recommendations, but don't build them.

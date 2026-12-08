@@ -30,8 +30,14 @@ const post = (body, raw) => fetch(B + '/scores', { method: 'POST', headers: { 'C
   const id = list.scores[0].id;
   check((await fetch(B + '/scores/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer nope' } })).status === 401, 'delete needs the admin token');
   check((await (await fetch(B + '/scores/' + id, { method: 'DELETE', headers: { Authorization: 'Bearer test-admin' } })).json()).deleted === true, 'admin can delete a score');
+  await post({ board: 'hc', player: a, name: 'Kemar J', bananas: 77, level: 9 });
+  const hc = await (await fetch(B + '/scores?board=hc')).json();
+  const nb = await (await fetch(B + '/scores')).json();
+  check(hc.scores.length === 1 && hc.scores[0].bananas === 77, 'hardcore has its own board');
+  check(nb.scores.every(x => x.bananas !== 77), 'hardcore scores stay off the normal board');
   await new Promise(r => setTimeout(r, 500));
-  check(Object.keys(JSON.parse(fs.readFileSync(path.join(dir, 'scores.json'), 'utf8')).players).length === 1, 'scores are saved to disk');
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'scores.json'), 'utf8'));
+  check(Object.keys(saved.players).length === 1 && Object.keys(saved.hc).length === 1, 'both boards are saved to disk');
 })().catch(e => check(false, String(e))).finally(() => {
   srv.kill(); fs.rmSync(dir, { recursive: true, force: true });
   const bad = checks.filter(c => !c).length;

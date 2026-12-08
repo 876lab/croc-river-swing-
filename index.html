@@ -38,6 +38,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .col.r{align-items:flex-end}
 .pill{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px;background:var(--pill);padding:5px 12px;border-radius:999px;backdrop-filter:blur(4px);white-space:nowrap}
 .pill svg{width:18px;height:18px;flex:none}
+.pill.hc{background:rgba(140,20,20,.78)}
 .pill.low{background:#c8361e;animation:throb .5s ease-in-out infinite alternate}
 @keyframes throb{to{transform:scale(1.08)}}
 .mid{text-align:center}
@@ -56,7 +57,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 </svg>
 <div class="hud" id="hud" hidden>
   <div class="col">
-    <div class="pill" id="lvl">Level 1 / 99</div>
+    <div class="pill" id="lvl">Level 1</div>
     <div class="pill" id="time"><svg><use href="#clock"/></svg><span id="tt">0:24</span></div>
   </div>
   <div class="mid">
@@ -85,6 +86,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .name{display:flex;gap:8px;align-items:center;justify-content:center;margin:0 auto 14px;max-width:300px}
 .name label{font-weight:800;font-size:15px;white-space:nowrap}
 .name input{flex:1;height:44px;border-radius:12px;border:2px solid rgba(255,248,230,.3);background:rgba(0,0,0,.25);color:var(--ink);font:700 16px Nunito,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:320px;margin:0 auto 6px;background:rgba(0,0,0,.28);padding:4px;border-radius:14px}
+.modes button{height:44px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:800 16px Nunito,sans-serif;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--mango);color:#3b1d02}
+.modes button#mHard[aria-pressed=true]{background:#c8361e;color:#fff}
+.ml{font-size:14px;font-weight:700;opacity:.92;margin:0 auto 10px;max-width:320px;min-height:21px}
 .zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:320px;margin:0 auto 6px}
 .zones button{height:44px;border-radius:12px;border:2px solid transparent;background:rgba(0,0,0,.28);color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer;display:grid;place-items:center}
 .zones button[aria-pressed=true]{border-color:var(--mango);background:rgba(255,176,46,.22)}
@@ -119,9 +125,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 11V5a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.6 2.3L18 18a3 3 0 0 1-3 3h-3a4 4 0 0 1-3.2-1.6L5 15"/></svg>Tap to let go, fly, grab the next vine</li>
       <li><svg><use href="#clock"/></svg>Hit the swing goal before time runs out</li>
       <li><svg><use href="#nana"/></svg>Bananas are your score and +2 seconds each</li>
-      <li><svg viewBox="0 0 24 24" fill="#ff8f7a"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>New zone? You get 2 tries. Fail both and you drop back a zone</li>
+      <li><svg viewBox="0 0 24 24" fill="#ff8f7a"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>New zone? You get 2 tries to clear it</li>
     </ul>
     <div class="name"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" spellcheck="false"></div>
+    <div class="modes" role="group" aria-label="Game mode"><button type="button" id="mNormal">Normal</button><button type="button" id="mHard">Hardcore</button></div>
+    <div class="ml" id="ml"></div>
     <div class="zones" id="zones" role="group" aria-label="Start zone"></div>
     <div class="zl" id="zl">Zone 1: Sunrise Grove</div>
     <button class="btn" id="start">Start swinging</button>
@@ -184,6 +192,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .panel{background:var(--card);border-radius:22px;padding:20px 16px 16px;max-width:420px;width:100%;margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.45)}
 .panel h2{color:var(--mango)!important;font-size:38px!important;text-shadow:0 3px 0 #7a3d0b!important;text-align:center}
 .bsub{text-align:center;font-size:14px;font-weight:700;opacity:.85;margin:6px 0 12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.28);padding:4px;border-radius:14px;margin:12px 0 0}
+.tabs button{height:44px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--mango);color:#3b1d02}
+.tabs button#tabH[aria-pressed=true]{background:#c8361e;color:#fff}
 .list{list-style:none;margin:0;padding:0;max-height:min(56vh,460px);overflow-y:auto}
 .list li{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 8px;border-radius:12px}
 .list li:nth-child(odd){background:rgba(255,255,255,.05)}
@@ -200,6 +212,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 <div class="ov" id="board" hidden>
   <div class="panel">
     <h2>Top bananas</h2>
+    <div class="tabs" role="group" aria-label="Which leaderboard"><button type="button" id="tabN">Normal</button><button type="button" id="tabH">Hardcore</button></div>
     <div class="bsub" id="bsub">Most bananas in a single run</div>
     <ul class="list" id="list"></ul>
     <div class="note" id="bnote"></div>
@@ -290,13 +303,22 @@ let S=1,dpr=1,vines=[],nanas=[],mon,camX=0,state='menu',t=0,last=0,muted=false,a
 let streak=0,level=1,startZone=0,goal=5,swings=0,timeLeft=24,bananas=0,banT=0,floaters=[],parts=[],chomp=null,reason='croc',nearMiss=999,flash=0;
 let Z=ZONES[0];
 const store={get(k,d){try{const v=localStorage.getItem('crocSwing.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('crocSwing.'+k,JSON.stringify(v))}catch(e){}}};
-let bestN=store.get('bestBananas',0),bestL=store.get('bestLevel',1),unlocked=store.get('zone',0),runs=store.get('runs',[]);
-muted=store.get('mute',false);startZone=Math.min(store.get('startZone',0),unlocked);
+// Normal and Hardcore keep separate progress, bests and runs (hardcore keys start with "hc.")
+let gm=store.get('mode','normal')==='hc'?'hc':'normal';
+const K=k=>gm==='hc'?'hc.'+k:k;
+let bestN,bestL,unlocked,runs;
+muted=store.get('mute',false);
 // Two tries for your newest zone (three if you cleared the zone before it without failing).
 // Run out and you drop back one zone. Zone 1 has no limit.
-let tries=store.get('tries',2),triesMax=store.get('triesMax',2),triesZone=store.get('triesZone',unlocked),tryResult=null;
-if(triesZone!==unlocked){tries=triesMax=2;triesZone=unlocked}
-function saveTries(){store.set('tries',tries);store.set('triesMax',triesMax);store.set('triesZone',triesZone);store.set('zone',unlocked)}
+let tries,triesMax,triesZone,tryResult=null;
+function loadProgress(){
+  bestN=store.get(K('bestBananas'),0);bestL=store.get(K('bestLevel'),1);unlocked=store.get(K('zone'),0);runs=store.get(K('runs'),[]);
+  startZone=Math.min(store.get(K('startZone'),0),unlocked);
+  tries=store.get(K('tries'),2);triesMax=store.get(K('triesMax'),2);triesZone=store.get(K('triesZone'),unlocked);
+  if(triesZone!==unlocked){tries=triesMax=2;triesZone=unlocked}
+}
+loadProgress();
+function saveTries(){store.set(K('tries'),tries);store.set(K('triesMax'),triesMax);store.set(K('triesZone'),triesZone);store.set(K('zone'),unlocked)}
 const onFrontier=()=>unlocked>0&&zoneOf(level)===unlocked;
 const hearts=n=>'♥'.repeat(Math.max(0,n));
 // a run that ends, or is abandoned, in your newest zone spends a try
@@ -304,7 +326,7 @@ function useTry(){
   tryResult=null;
   if(!onFrontier())return;
   tries--;
-  if(tries<=0){unlocked--;triesZone=unlocked;tries=triesMax=2;startZone=Math.min(startZone,unlocked);store.set('startZone',startZone);tryResult={dropped:true,zone:unlocked}}
+  if(tries<=0){unlocked=gm==='hc'?0:unlocked-1;triesZone=unlocked;tries=triesMax=2;startZone=Math.min(startZone,unlocked);store.set(K('startZone'),startZone);tryResult={dropped:true,zone:unlocked}}
   else tryResult={left:tries,zone:unlocked};
   saveTries();
 }
@@ -361,8 +383,8 @@ function setLevel(first){
   goal=goalOf(level);swings=0;timeLeft=timeOf(level);
   const bl=isBoss(level);
   boss=bl?{phase:'idle',next:2.4,t:0,x:0,top:0,hit:false,king:level===99}:null;
-  $('lvl').textContent='Level '+level+' / 99'+(onFrontier()?' '+hearts(tries):'');
-  $('banZ').textContent=bl?(level===99?'Final boss':'Boss level'):zoneChange?'Zone '+(nz+1)+': '+Z.n+(onFrontier()?' · '+tries+' tries':''):'';
+  $('lvl').textContent='Level '+level+(onFrontier()?' '+hearts(tries):'');$('lvl').title=(gm==='hc'?'Hardcore, ':'')+'level '+level+' of 99';$('lvl').classList.toggle('hc',gm==='hc');
+  $('banZ').textContent=(gm==='hc'&&zoneChange?'Hardcore · ':'')+(bl?(level===99?'Final boss':'Boss level'):zoneChange?'Zone '+(nz+1)+': '+Z.n+(onFrontier()?' · '+tries+' tries':''):'');
   $('banT').textContent=level===99?'King Snapjaw!':bl?'Snapjaw’s guard!':'Level '+level;
   $('banS').textContent=goal+' swings in '+timeLeft+' seconds';
   const tip=bl?'The croc leaps where you hang. Watch for bubbles and keep moving!':zoneChange?Z.tip:'';
@@ -649,9 +671,9 @@ function drawMedal(m){
 }
 function recordRun(){
   const newBest=bananas>bestN;
-  if(newBest){bestN=bananas;store.set('bestBananas',bestN)}
-  if(level>bestL){bestL=level;store.set('bestLevel',bestL)}
-  if(bananas>0){runs.push({name:myName,bananas,level,at:Date.now()});runs.sort((a,b)=>b.bananas-a.bananas||b.level-a.level);runs=runs.slice(0,15);store.set('runs',runs)}
+  if(newBest){bestN=bananas;store.set(K('bestBananas'),bestN)}
+  if(level>bestL){bestL=level;store.set(K('bestLevel'),bestL)}
+  if(bananas>0){runs.push({name:myName,bananas,level,at:Date.now()});runs.sort((a,b)=>b.bananas-a.bananas||b.level-a.level);runs=runs.slice(0,15);store.set(K('runs'),runs)}
   return newBest;
 }
 function gameOver(){
@@ -686,9 +708,11 @@ function start(){
 
 // ---------- leaderboard ----------
 // Inside Claude: the artifact's shared db. Elsewhere (GitHub Pages): our own server at LB_API.
-// No server reachable: this device only.
+// No server reachable: this device only. Normal and Hardcore have separate boards.
 const LB_API='';
-let db=null,uid=null,board=[],dbState='loading',mine=null,mineLoaded=false,canPost=true,writing=Promise.resolve(),mode='local';
+const COL={normal:'scores',hc:'hcscores'},BOARDS=['normal','hc'];
+let db=null,uid=null,dbState='loading',canPost=true,writing=Promise.resolve(),mode='local',view='normal';
+const board={normal:[],hc:[]},mine={normal:null,hc:null},mineLoaded={normal:false,hc:false};
 const clean=d=>({name:String(d.name||'Monkey').slice(0,14),bananas:Math.max(0,Math.floor(+d.bananas||0)),level:Math.min(99,Math.max(1,Math.floor(+d.level||1)))});
 let token=store.get('token','');
 if(!/^[A-Za-z0-9-]{16,64}$/.test(token)){token=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');try{token=crypto.randomUUID()}catch(e){}store.set('token',token)}
@@ -702,11 +726,11 @@ async function initDb(){
         mode='claude';uid=u?await u.id():null;
         if(u&&u.can){const w=await u.can('data.write');if(w===false)canPost=false}
         const tm=setTimeout(()=>{if(dbState==='loading'){dbState='slow';renderBoard()}},10000);
-        db.collection('scores').orderBy('bananas','desc').limit(50).onSnapshot(s=>{
-          clearTimeout(tm);board=s.docs.map(d=>({id:d.id,...clean(d.data()||{})}));
+        for(const k of BOARDS)db.collection(COL[k]).orderBy('bananas','desc').limit(50).onSnapshot(s=>{
+          clearTimeout(tm);board[k]=s.docs.map(d=>({id:d.id,...clean(d.data()||{})}));
           dbState='ok';renderBoard();showRank();
-        },()=>{clearTimeout(tm);dbState='off';renderBoard()});
-        if(uid){const s=await db.doc('scores/'+uid).get();mine=s.exists?clean(s.data()||{}):null;mineLoaded=!s.metadata.fromCache||!!mine}
+        },()=>{clearTimeout(tm);if(dbState!=='ok')dbState='off';renderBoard()});
+        if(uid)for(const k of BOARDS){const s=await db.doc(COL[k]+'/'+uid).get();mine[k]=s.exists?clean(s.data()||{}):null;mineLoaded[k]=!s.metadata.fromCache||!!mine[k]}
         return;
       }
     }
@@ -720,51 +744,58 @@ async function api(path,opt){
   finally{clearTimeout(tm)}
 }
 async function fetchBoard(){
-  try{
-    const j=await api('/scores?limit=50');
-    board=(j.scores||[]).map(r=>({id:String(r.id),...clean(r)}));dbState='ok';
-    if(uid){const m=board.find(r=>r.id===uid);if(m)mine=m}
-  }catch(e){if(!board.length)dbState='off'}
+  for(const k of BOARDS){
+    try{
+      const j=await api('/scores?limit=50&board='+k);
+      board[k]=(j.scores||[]).map(r=>({id:String(r.id),...clean(r)}));dbState='ok';
+      if(uid){const m=board[k].find(r=>r.id===uid);if(m)mine[k]=m}
+    }catch(e){if(!board[k].length&&dbState!=='ok')dbState='off'}
+  }
   renderBoard();showRank();
 }
-async function apiPost(name,bananasN,lv){
-  const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player:token,name,bananas:bananasN,level:lv})});
-  uid=j.best.id;store.set('pubId',uid);mine=clean(j.best);await fetchBoard();
+async function apiPost(k,name,bananasN,lv){
+  const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,player:token,name,bananas:bananasN,level:lv})});
+  uid=j.best.id;store.set('pubId',uid);mine[k]=clean(j.best);await fetchBoard();
 }
 function postScore(){
-  const bananas=bananasNow(),level=levelNow();
+  const bananas=bananasNow(),level=levelNow(),k=gm;
   writing=writing.then(async()=>{
     if(bananas<=0||!canPost)return;
-    if(mode==='api'){try{await apiPost(myName,bananas,level)}catch(e){if(e.status===400)canPost=false}return}
+    if(mode==='api'){try{await apiPost(k,myName,bananas,level)}catch(e){if(e.status===400)canPost=false}return}
     if(mode!=='claude'||!db||!uid)return;
-    if(!mineLoaded){try{const s=await db.doc('scores/'+uid).get();if(s.metadata.fromCache&&!s.exists)return;mine=s.exists?clean(s.data()||{}):null;mineLoaded=true}catch(e){return}}
-    if(mine&&mine.bananas>=bananas&&mine.name===myName)return;
-    const best=mine&&mine.bananas>=bananas?mine:{bananas,level};
+    const ref=db.doc(COL[k]+'/'+uid);
+    if(!mineLoaded[k]){try{const s=await ref.get();if(s.metadata.fromCache&&!s.exists)return;mine[k]=s.exists?clean(s.data()||{}):null;mineLoaded[k]=true}catch(e){return}}
+    const m=mine[k];
+    if(m&&m.bananas>=bananas&&m.name===myName)return;
+    const best=m&&m.bananas>=bananas?m:{bananas,level};
     const doc={name:myName,bananas:best.bananas,level:best.level,at:Date.now()};
-    try{await db.doc('scores/'+uid).set(doc);mine=clean(doc)}catch(e){if(e&&e.code==='invalid_argument')canPost=false;renderBoard()}
+    try{await ref.set(doc);mine[k]=clean(doc)}catch(e){if(e&&e.code==='invalid_argument')canPost=false;renderBoard()}
   });
   return writing;
 }
 const bananasNow=()=>bananas,levelNow=()=>level;
 function renameRemote(){
   writing=writing.then(async()=>{
-    if(!canPost||!mine||mine.name===myName)return;
-    if(mode==='api'){try{await apiPost(myName,mine.bananas,mine.level)}catch(e){}return}
-    if(mode!=='claude'||!db||!uid)return;
-    try{await db.doc('scores/'+uid).update({name:myName});mine.name=myName}catch(e){if(e&&e.code==='invalid_argument')canPost=false}
+    for(const k of BOARDS){
+      const m=mine[k];if(!canPost||!m||m.name===myName)continue;
+      if(mode==='api'){try{await apiPost(k,myName,m.bananas,m.level)}catch(e){}continue}
+      if(mode!=='claude'||!db||!uid)continue;
+      try{await db.doc(COL[k]+'/'+uid).update({name:myName});m.name=myName}catch(e){if(e&&e.code==='invalid_argument')canPost=false}
+    }
   });
 }
 function showRank(){
-  const rk=$('rk');
-  if(dbState==='ok'&&mine&&uid){const i=board.findIndex(r=>r.id===uid);rk.textContent=i>=0?'Leaderboard rank #'+(i+1)+' with '+mine.bananas+' bananas':'Your best: '+mine.bananas+' bananas'}
-  else if(dbState==='ok'&&board.length&&!canPost)rk.textContent='Top score: '+board[0].bananas+' bananas by '+board[0].name;
+  const rk=$('rk'),b=board[gm],m=mine[gm],pre=gm==='hc'?'Hardcore ':'';
+  if(dbState==='ok'&&m&&uid){const i=b.findIndex(r=>r.id===uid);rk.textContent=i>=0?pre+'leaderboard rank #'+(i+1)+' with '+m.bananas+' bananas':'Your '+pre.toLowerCase()+'best: '+m.bananas+' bananas'}
+  else if(dbState==='ok'&&b.length&&!canPost)rk.textContent=pre+'top score: '+b[0].bananas+' bananas by '+b[0].name;
   else rk.textContent='';
 }
 function renderBoard(){
   const list=$('list'),note=$('bnote');list.textContent='';
-  const shared=dbState==='ok',rows=shared?board:runs.map(clean);
-  $('bsub').textContent=shared?'Most bananas in a single run':'Your best runs on this device';
-  if(!rows.length){const li=document.createElement('li');li.className='empty';li.style.display='block';li.textContent=dbState==='loading'?'Loading the leaderboard…':'No scores yet. Be the first banana king!';list.append(li)}
+  $('tabN').setAttribute('aria-pressed',view==='normal');$('tabH').setAttribute('aria-pressed',view==='hc');
+  const shared=dbState==='ok',rows=shared?board[view]:store.get(view==='hc'?'hc.runs':'runs',[]).map(clean);
+  $('bsub').textContent=(view==='hc'?'Hardcore: ':'')+(shared?'most bananas in a single run':'your best runs on this device');
+  if(!rows.length){const li=document.createElement('li');li.className='empty';li.style.display='block';li.textContent=dbState==='loading'?'Loading the leaderboard…':view==='hc'?'No hardcore scores yet. Brave enough?':'No scores yet. Be the first banana king!';list.append(li)}
   rows.slice(0,50).forEach((r,i)=>{
     const li=document.createElement('li');if(shared&&r.id===uid)li.className='me';
     const n=document.createElement('span');n.className='n';n.textContent=i+1;
@@ -775,7 +806,7 @@ function renderBoard(){
   });
   note.textContent=dbState==='slow'?'The leaderboard is taking a while to load.':!shared?(mode==='local'&&!LB_API?'Scores are saved on this device.':'Can’t reach the leaderboard right now. Scores are saved on this device.'):!canPost?(mode==='api'?'Your score couldn’t be posted.':'You can view the board, but your access level can’t post scores. Ask the owner for Contributor access.'):'Your best run is posted automatically.';
 }
-function openBoard(){if(mode==='api')fetchBoard();renderBoard();$('board').hidden=false;$('bClose').focus()}
+function openBoard(){view=gm;if(mode==='api')fetchBoard();renderBoard();$('board').hidden=false;$('bClose').focus()}
 let boardFrom='menu';
 
 // ---------- menu: name and start zone ----------
@@ -786,12 +817,17 @@ function renderZones(){
     const locked=i>unlocked;b.disabled=locked;b.setAttribute('aria-pressed',i===startZone);
     b.setAttribute('aria-label',locked?'Zone '+(i+1)+' locked':'Start at zone '+(i+1)+', '+zz.n);
     if(locked)b.innerHTML='<svg><use href="#lock"/></svg>';else if(i===unlocked&&i>0)b.innerHTML='<span>'+(i+1)+'<small>'+hearts(tries)+'</small></span>';else b.textContent=i+1;
-    b.addEventListener('click',()=>{startZone=i;store.set('startZone',i);renderZones()});
+    b.addEventListener('click',()=>{startZone=i;store.set(K('startZone'),i);renderZones()});
     z.append(b);
   });
   const zz=ZONES[startZone];
   $('zl').textContent='Zone '+(startZone+1)+': '+zz.n+' · starts at level '+(startZone*10+1)+(startZone===unlocked&&unlocked>0?' · '+tries+(tries===1?' try':' tries')+' left':'');
 }
+function renderModes(){
+  $('mNormal').setAttribute('aria-pressed',gm==='normal');$('mHard').setAttribute('aria-pressed',gm==='hc');
+  $('ml').textContent=gm==='hc'?'Hardcore: fail your newest zone twice and you go back to Zone 1. Own leaderboard.':'Normal: fail your newest zone twice and you drop back one zone.';
+}
+function setMode(m){if(gm===m)return;gm=m;store.set('mode',m);loadProgress();renderModes();renderZones()}
 function saveName(){
   const v=$('nm').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,14);
   if(v&&v!==myName){myName=v;store.set('name',v);renameRemote()}
@@ -1138,7 +1174,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-1';
+const VERSION='2026.12.08-2';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -1159,6 +1195,8 @@ function toMenu(){
   showMenu();updToast();
 }
 $('pause').addEventListener('click',pause);
+$('mNormal').addEventListener('click',()=>setMode('normal'));$('mHard').addEventListener('click',()=>setMode('hc'));
+$('tabN').addEventListener('click',()=>{view='normal';renderBoard()});$('tabH').addEventListener('click',()=>{view='hc';renderBoard()});
 $('resume').addEventListener('click',resume);
 $('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();useTry();start()});
 $('pExit').addEventListener('click',()=>{if(recordRun())postScore();useTry();toMenu()});
@@ -1174,7 +1212,7 @@ for(const id of ['mus1','mus2'])$(id).addEventListener('click',()=>{musicOn=!mus
 // browsers only allow sound after a tap: wake the audio on the first one
 addEventListener('pointerdown',()=>{if(audio()){if(ac.state==='suspended'&&state!=='paused'&&state!=='quit')ac.resume();music.start()}},{once:true});
 addEventListener('resize',resize);
-resize();reset();state='menu';$('ban').hidden=true;$('hud').hidden=true;renderZones();renderBoard();
+resize();reset();state='menu';$('ban').hidden=true;$('hud').hidden=true;renderZones();renderModes();renderBoard();
 requestAnimationFrame(loop);initDb();
 }
 </script>
