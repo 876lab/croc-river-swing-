@@ -15,6 +15,7 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - Claude version: https://claude.ai/artifact/B5pZfASucWua7SLBJeQDrT (same index.html plus icon files). There, the leaderboard uses the artifact's own shared database, because the artifact cannot call outside servers.
 - Player stats: the server's `/event` endpoint counts anonymous plays; the owner's private page is `/stats?key=STATS_KEY` (the key is in /etc/croc-leaderboard.env, and setup.sh prints the link). Use it to judge what to build: where runs end shows which zone is too hard.
 - Modes: Normal, Hardcore and Daily. Daily uses a seeded layout (`vr`/`seeded()`, `genW`/`genLK` fixed so every screen gets the same jungle) and keys under `crocSwing.daily.<day>.`. Days and weeks are Jamaica time (`jmDay`, `jmWeek`).
+- Progress: `crocSwing.prog` holds lifetime bananas, award unlocks, counters, the chosen skin and today's mission progress (shared across modes). Skins are drawn by `paintMonkey(ctx, skin, …)`, and new ones are an entry in SKINS (fur/tail/face colours plus an optional accessory).
 - Boards: normal (all time), week (Normal runs, from Monday), daily (per day), hc. In Claude: `scores`, `weekscores`, `dailyscores`, `hcscores`, with day/week fields. Hardcore progress uses localStorage keys prefixed `crocSwing.hc.`, and its leaderboard is `hcscores/<viewer id>` in Claude and `board=hc` on the server.
 - Leaderboard server: live at https://157.245.98.232 and https://157-245-98-232.sslip.io (some Wi-Fi blocks sslip.io; the game uses whichever answers; `LB_APIS` in index.html) on the owner's DigitalOcean droplet (shared with Futures Radar; Caddy serves HTTPS and ufw allows ports 80/443).
 - Leaderboard: inside Claude it uses the artifact db (`scores/<viewer id>`). On GitHub it uses the server at `LB_API` in index.html. With no server it falls back to this device only.
@@ -44,8 +45,8 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [x] **Share your run (done 2026-12-08):** a "Share" button on the results screen. Use the Web Share API where it's available (GitHub Pages on phones), otherwise copy the text "I got N bananas on level L in Croc River Swing! https://876lab.github.io/croc-river-swing-/". Never claim it was sent. Include the medal and mode ("Hardcore") when relevant.
 - [x] **Challenge a friend (done 2026-12-08):** a "Beat my score" link (`#beat-<bananas>`, a plain hash per the page rules) that opens the game with a banner such as "Your friend got 85 bananas. Can you beat it?". The result screen says whether you beat it.
 - [x] **Daily challenge (done 2026-12-08, with a daily leaderboard and a weekly board):** a seeded vine layout that's the same for everyone each day, with its own daily best saved on the device. A daily leaderboard would need a server change (rule 4).
-- [ ] **Missions and achievements:** 10–15 goals, such as "3 perfects in a row", "grab a golden banana" or "clear a zone without dropping". Show progress on the menu and reward with cosmetic unlocks.
-- [ ] **Monkey skins:** cosmetic monkeys unlocked with lifetime bananas. This lays the groundwork for future optional paid cosmetics.
+- [x] **Missions and achievements (done 2026-12-08: 3 seeded daily missions, 16 awards):** 10–15 goals, such as "3 perfects in a row", "grab a golden banana" or "clear a zone without dropping". Show progress on the menu and reward with cosmetic unlocks.
+- [x] **Monkey skins (done 2026-12-08: 10 skins):** cosmetic monkeys unlocked with lifetime bananas. This lays the groundwork for future optional paid cosmetics.
 - [ ] **Haptics:** `navigator.vibrate` on catch and chomp where supported, with an off switch.
 
 ### Stage 2: money (waiting for owner; research and keep RESEARCH.md current, but don't build)
@@ -58,6 +59,8 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [ ] **Waiting for owner: "Supporter pack"** (no ads plus exclusive skins). Research payment options that work from Jamaica.
 
 ## Notes from runs
+
+- 2026-12-08: Added daily missions, 16 awards and 10 monkey skins with the owner. Stage 1 left: haptics. Good next ideas: seasonal skins (Christmas, Independence Day), a mission streak, more awards for Hardcore and Daily.
 
 - 2026-12-08: Built the growth kit with the owner: share button, beat-my-score links, link preview image, Daily Challenge, weekly board and 4 leaderboard tabs. The owner is promoting in WhatsApp groups, on TikTok/Reels and with weekly contests. Next in Stage 1: missions, skins, haptics. Watch the stats page for shares and challenge visits.
 

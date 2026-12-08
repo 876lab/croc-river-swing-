@@ -22,7 +22,7 @@ const sandbox = {
   innerWidth: 390, innerHeight: 760, devicePixelRatio: 2, addEventListener() {}, matchMedia: () => ({ matches: false }),
   localStorage: { _: {}, getItem(k) { return this._[k] ?? null; }, setItem(k, v) { this._[k] = String(v); } },
   location: { hash: '' },
-  setTimeout: f => { timers.push(f); return 0; }, requestAnimationFrame: () => 0, performance: { now: () => 0 },
+  setTimeout: f => { timers.push(f); return 0; }, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {}, requestAnimationFrame: () => 0, performance: { now: () => 0 },
   crypto: require('crypto').webcrypto, console, Math, JSON, Date, Promise, Array, Object, String, Number, Proxy, Error, Map, Set, Buffer,
 };
 sandbox.window = sandbox; sandbox.top = sandbox;
@@ -99,6 +99,19 @@ bananas=57;level=6;myName='Gilly J';out.link=shareLink();setMode('hc');out.linkH
 // opening a challenge link switches to that mode and shows the banner
 state='menu';location.hash='#beat-hc-120-Kemar';readChallenge();out.chal={mode:gm,n:challenge&&challenge.n,name:challenge&&challenge.name,text:document.getElementById('chT').textContent};
 location.hash='';readChallenge();setMode('normal');
+// missions, awards and skins
+prog=Object.assign(prog,{life:0,frenzies:0,bosses:0,dailyDays:[],ach:{},skin:'classic',mis:null});
+setMode('normal');start();for(let f=0;f<5;f++)update(dt);
+for(let k=0;k<3;k++){const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}
+out.ach1={swing:!!prog.ach.swing1,perf:!!prog.ach.perf3};
+const ms=todaysMissions();out.missions={n:ms.length,kinds:new Set(ms.map(m=>m.k)).size,same:JSON.stringify(ms)===JSON.stringify(todaysMissions())};
+// finishing a mission pays lifetime bananas
+const m0=ms[0],life0=prog.life;bump(m0.k,m0.n,m0.k==='streak'||m0.k==='levels');out.missionPaid=prog.life===life0+m0.r&&missionState().done[m0.k];
+// skins: locked until earned, then wearable
+prog.skin='snow';out.lockedSkin=skin().id;addLife(100);out.unlockedSkin=skin().id;
+prog.skin='pirate';out.pirateLocked=skin().id;unlock('boss1');out.pirateOn=skin().id;
+// a run's bananas add to lifetime
+const lifeB=prog.life;bananas=120;recordRun();out.lifeAdd=prog.life-lifeB;out.hoard=!!prog.ach.run100;
 out.runs=runs.length;out.bestN=bestN;
 __out(out);
 `;
@@ -140,6 +153,12 @@ check(result.dailyLeftNormal, 'playing the daily never changes normal progress o
 check(result.normalRandom, 'normal mode still gets a fresh random jungle');
 check(/#beat-57-GillyJ$/.test(result.link) && /#beat-hc-57-GillyJ$/.test(result.linkHc), 'share links carry the score and name (' + result.link + ')');
 check(result.chal.mode === 'hc' && result.chal.n === 120 && result.chal.name === 'Kemar' && /Kemar got 120 bananas in Hardcore/.test(result.chal.text), 'a challenge link opens the right mode with a banner (' + JSON.stringify(result.chal) + ')');
+check(result.ach1.swing && result.ach1.perf, 'awards unlock on the first vine and 3 perfects in a row');
+check(result.missions.n === 3 && result.missions.kinds === 3 && result.missions.same, 'three different daily missions, the same all day');
+check(result.missionPaid, 'completing a mission pays lifetime bananas');
+check(result.lockedSkin === 'classic' && result.unlockedSkin === 'snow', 'Snow Mango unlocks at 100 lifetime bananas');
+check(result.pirateLocked !== 'pirate' && result.pirateOn === 'pirate', 'Pirate Mango unlocks with the Boss Slayer award');
+check(result.lifeAdd >= 120 && result.hoard, 'run bananas add to lifetime bananas and unlock Banana Hoard (' + result.lifeAdd + ')');
 check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
 
 const bad = checks.filter(c => !c[0]).length;

@@ -32,6 +32,16 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
     check(/Today: Zone/.test(await pg.innerText('#zl')), 'daily mode shows today’s jungle');
     await pg.screenshot({ path: path.join(OUT, `menu-daily-${theme}.png`) });
     await pg.click('#mNormal'); await pg.waitForTimeout(100);
+    await pg.click('#toProg'); await pg.waitForTimeout(200);
+    check(await pg.isVisible('#mpanel') && (await pg.locator('.mcard').count()) === 3, 'missions panel shows 3 missions');
+    await pg.screenshot({ path: path.join(OUT, `missions-${theme}.png`) });
+    await pg.click('#tA'); await pg.waitForTimeout(100);
+    check((await pg.locator('.acard').count()) === 16, 'awards list shows 16 awards');
+    await pg.screenshot({ path: path.join(OUT, `awards-${theme}.png`) });
+    await pg.click('#tS'); await pg.waitForTimeout(150);
+    check((await pg.locator('.scard').count()) === 10, 'monkeys tab shows 10 skins');
+    await pg.screenshot({ path: path.join(OUT, `skins-${theme}.png`) });
+    await pg.click('#pClose'); await pg.waitForTimeout(100);
     await pg.click('#toBoard'); await pg.waitForTimeout(300);
     check(await pg.isVisible('#board'), 'leaderboard opens');
     for (const tb of ['#tabD', '#tabW', '#tabN']) { await pg.click(tb); await pg.waitForTimeout(60); }

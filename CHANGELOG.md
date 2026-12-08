@@ -2,6 +2,13 @@
 
 ## 2026-12-08
 
+- Missions & monkeys (new menu button):
+  - Daily missions: three a day (easy, medium, hard), the same for everyone, new at midnight Jamaica time. For example "Hit 4 perfects in a row" or "Clear 10 levels in one run". They pay 20–80 lifetime bananas.
+  - Awards: 16 achievements, from First Swing to Golden Banana (beat King Snapjaw), with progress shown for counting ones.
+  - Monkeys: 10 skins, looks only. Snow Mango, Ginger, Night Monkey and Golden Mango unlock with lifetime bananas (100/300/750/2,000). Yaad Mango (Jamaica-colours bandana, for sharing), Pirate Mango (Boss Slayer), Croc Hunter (Hardcore Hero), Ninja Mango (Frenzy Fiend) and King Mango (Golden Banana) unlock with awards.
+  - Lifetime bananas = every run's bananas plus mission rewards. They never change leaderboard scores.
+- Fix: a page-wide canvas style no longer swallows the skin previews.
+
 - Growth kit:
   - Share score: a button on the results screen opens the phone's share sheet (WhatsApp and the rest), or copies the message. The message carries your score and medal plus a "Beat my score" link.
   - Beat-my-score links (`#beat-432-Gilly`, `#beat-hc-…`, `#beat-daily-YYYYMMDD-…`): the game opens in the right mode with a banner ("Gilly got 432 bananas. Can you beat it?") and says on the results screen whether you beat it.

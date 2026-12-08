@@ -36,7 +36,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -162,6 +162,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="zones" id="zones" role="group" aria-label="Start zone"></div>
     <div class="zl" id="zl">Zone 1: Sunrise Grove</div>
     <button class="btn" id="start">Start swinging</button>
+    <div class="row"><button class="ghost share" id="toProg">Missions &amp; monkeys</button></div>
     <div class="row"><button class="ghost" id="toBoard">Leaderboard</button><button class="ghost" id="mute2">Sound on</button><button class="ghost" id="mus2">Music on</button></div>
     <div class="row"><button class="ghost" id="quit1">Quit game</button></div>
     <p class="priv">We count plays anonymously to see how the game is doing. No names or personal info.</p>
@@ -239,6 +240,40 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .empty{text-align:center;padding:24px 8px;font-weight:700;opacity:.85}
 .note{text-align:center;font-size:13px;opacity:.75;margin-top:10px}
 </style>
+<style>
+.mbody{max-height:min(58vh,480px);overflow-y:auto;text-align:left}
+.mnote{font-size:13px;opacity:.8;margin:12px 2px 8px;text-align:center}
+.mcard{background:rgba(255,255,255,.06);border-radius:14px;padding:12px;margin-bottom:8px}
+.mcard.done{background:rgba(255,176,46,.18);outline:2px solid var(--mango)}
+.mtop{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.mtop b{font-size:15px}
+.mrw{font-weight:800;font-size:13px;color:var(--mango);white-space:nowrap}
+.bar2{height:8px;border-radius:9px;background:rgba(0,0,0,.35);margin:8px 0 4px;overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--mango);border-radius:9px}
+.mp{font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
+.acard{display:flex;gap:10px;align-items:center;padding:8px 6px;border-radius:12px}
+.acard:nth-child(even){background:rgba(255,255,255,.04)}
+.aic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35);font-weight:800;color:#3b1d02}
+.acard.got .aic{background:var(--mango)}
+.acard:not(.got){opacity:.75}
+.atx b{display:block;font-size:15px}.atx span{font-size:13px;opacity:.85}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:10px}
+.scard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px;border-radius:14px;border:2px solid transparent;background:rgba(255,255,255,.06);color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.scard canvas{width:88px;height:100px}
+.scard b{font-size:15px}.scard span{font-size:12px;opacity:.85;line-height:1.3}
+.scard.on{border-color:var(--mango);background:rgba(255,176,46,.18)}
+.scard.locked{cursor:default}
+.tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+</style>
+<div class="ov" id="mpanel" hidden>
+  <div class="panel">
+    <h2>Missions &amp; monkeys</h2>
+    <div class="bsub" id="lifeL">Lifetime bananas: 0</div>
+    <div class="tabs t3" role="group" aria-label="Section"><button type="button" id="tM">Missions</button><button type="button" id="tA">Awards</button><button type="button" id="tS">Monkeys</button></div>
+    <div class="mbody" id="mBody"></div>
+    <div class="row"><button class="btn" id="pClose">Back</button></div>
+  </div>
+</div>
 <div class="ov" id="board" hidden>
   <div class="panel">
     <h2>Top bananas</h2>
@@ -678,7 +713,7 @@ function update(dt){
     for(const n of nanas){
       if(n.got)continue;const ny=AY+n.dy;
       if(Math.hypot(n.x-mon.x,ny-mon.y)<36||Math.hypot(n.x-bx,ny-by)<36){
-        n.got=true;const worth=(n.gold?5:1)*(frenzyT>0?2:1);bananas+=worth;
+        n.got=true;const worth=(n.gold?5:1)*(frenzyT>0?2:1);bananas+=worth;if(n.gold){unlock('gold1');bump('golden',1)}
         if(state==='play')timeLeft+=n.gold?5:2;
         addFloat(n.gold?'Golden +'+worth+'!':frenzyT>0?'x2 +2s':'+2s',n.x,ny-20,'#ffd23f');burst(n.x,ny,n.gold?24:12,'#ffd23f',260);
         SFX.banana(n.gold);hud();
@@ -702,6 +737,7 @@ function caught(ni,v,r){
   mon.on=ni;mon.r=Math.max(r,v.L*.45);waitT=0;warnedRise=false;mon.warned=false;
   const per=TAU/v.w;mon.grip0=mon.grip=v.snap?per*1.15+.5:v.moss?per*1.35+.6:0;
   const perfect=r>v.L*.84;streak=perfect?streak+1:0;swings++;
+  unlock('swing1');bump('swings',1);if(perfect){bump('perfects',1);bump('streak',streak,true);if(streak>=3)unlock('perf3')}
   if(perfect){
     const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e');SFX.perfect();
     if(streak>=6){streak=0;startFrenzy()}
@@ -712,15 +748,17 @@ function caught(ni,v,r){
   nanas=nanas.filter(n=>n.x>v.x-W);
   if(vines[ni+1]&&vines[ni+1].wind)SFX.wind();
   if(swings>=goal){
-    if(boss){bananas+=10;addFloat(level===99?'Snapjaw beaten!':'Boss beaten! +10',mon.x,mon.y-110,'#ffd23f')}
+    if(boss){prog.bosses++;saveProg();unlock('boss1');if(prog.bosses>=5)unlock('boss5');bananas+=10;addFloat(level===99?'Snapjaw beaten!':'Boss beaten! +10',mon.x,mon.y-110,'#ffd23f')}
     bananas+=3;addFloat('Level clear +3',mon.x,mon.y-80,'#ffd23f');SFX.clear();
     if(level>=99){win();return}
-    level++;setLevel(false);
+    level++;runCleared++;bump('levels',runCleared,true);setLevel(false);
+    if(zoneOf(level)>=1)unlock('zone2');if(zoneOf(level)>=6)unlock('zone7');if(level>=50)unlock('lv50');if(gm==='hc'&&level>=11)unlock('hc1');
   }
   hud();
 }
 function startFrenzy(){
   frenzyT=8;if(state==='play')timeLeft+=5;
+  prog.frenzies++;saveProg();unlock('frenzy1');if(prog.frenzies>=10)unlock('frenzy10');bump('frenzy',1);
   addFloat('BANANA FRENZY!',mon.x,mon.y-130,'#ffd23f');addFloat('+5s',mon.x+70,mon.y-100,'#fff8e6');
   burst(mon.x,mon.y,40,'#ffd23f',520);shake=Math.max(shake,6);SFX.frenzy();
 }
@@ -731,6 +769,7 @@ function timeUp(){
   setTimeout(()=>{if(state==='timeup'&&!mon.gone)eaten('fall')},4000); // safety net
 }
 function win(){
+  unlock('king');
   state='won';reason='win';boss=null;SFX.win();
   for(let i=0;i<6;i++)setTimeout(()=>burst(mon.x+rnd(-200,200),AY+rnd(60,260),30,['#ffd23f','#ff6b4a','#8fd3ff','#fff'][i%4],500),i*250);
   setTimeout(gameOver,2400);
@@ -744,6 +783,7 @@ function drawMedal(m){
   el.innerHTML='<path d="M30 4l10 26h20l10-26z" fill="#c8361e"/><path d="M40 4l10 26 10-26z" fill="#ff6b4a"/><circle cx="50" cy="60" r="34" fill="'+m.d+'"/><circle cx="50" cy="60" r="28" fill="'+m.c+'"/><use href="#nana" x="32" y="42" width="36" height="36"/>';
 }
 function recordRun(){
+  if(bananas>0){addLife(bananas);bump('bananas',bananas);if(bananas>=100)unlock('run100');if(bananas>=300)unlock('run300')}
   const newBest=bananas>bestN;
   if(newBest){bestN=bananas;store.set(K('bestBananas'),bestN)}
   if(level>bestL){bestL=level;store.set(K('bestLevel'),bestL)}
@@ -782,6 +822,7 @@ function start(){
   reason='croc';reset();
   for(const id of ['menu','over','board'])$(id).hidden=true;$('hud').hidden=false;
   if(audio()){try{ac.resume()}catch(e){}music.start()}SFX.start();$('upd').hidden=true;track('run');
+  runCleared=0;if(gm==='daily'){if(!prog.dailyDays.includes(dailyKey)){prog.dailyDays=prog.dailyDays.concat(dailyKey).slice(-30);saveProg()}if(prog.dailyDays.length>=3)unlock('daily3');bump('daily',1)}
 }
 
 // ---------- leaderboard ----------
@@ -996,7 +1037,7 @@ function saveName(){
   if(v&&v!==myName){myName=v;store.set('name',v);renameRemote()}
   $('nm').value=myName;
 }
-function showMenu(){renderZones();$('over').hidden=true;$('board').hidden=true;$('menu').hidden=false}
+function showMenu(){renderZones();renderProgBtn();$('over').hidden=true;$('board').hidden=true;$('mpanel').hidden=true;$('menu').hidden=false}
 
 // ---------- drawing ----------
 function bg(){
@@ -1158,29 +1199,49 @@ function drawNana(n){
   ctx.fillStyle='#5a3a22';ctx.beginPath();ctx.arc(16,10,2,0,TAU);ctx.fill();
   ctx.restore();
 }
+// Mango, drawn in his own frame (hand at 0,0, body hanging down). Skins change fur colours and add an accessory.
+function paintMonkey(g,sk,fly,kick,oh,crown){
+  const fur=sk.fur,dk=sk.tail,face=sk.face;
+  g.strokeStyle=dk;g.lineWidth=5;g.lineCap='round';
+  g.beginPath();g.moveTo(-4,62);g.bezierCurveTo(-34,70,-36,40,-22,38);g.bezierCurveTo(-14,38,-14,48,-20,48);g.stroke();
+  g.strokeStyle=fur;g.lineWidth=7;
+  g.beginPath();g.moveTo(-9,40);g.quadraticCurveTo(-8,12,fly?-10:-1,fly?2:0);g.stroke();
+  g.beginPath();g.moveTo(9,40);g.quadraticCurveTo(8,12,fly?10:1,fly?2:0);g.stroke();
+  g.beginPath();g.moveTo(-7,66);g.lineTo(-12-kick,82);g.moveTo(7,66);g.lineTo(12+kick,82);g.stroke();
+  g.fillStyle=fur;g.beginPath();g.ellipse(0,54,15,19,0,0,TAU);g.fill();
+  g.fillStyle=face;g.beginPath();g.ellipse(0,57,9,12,0,0,TAU);g.fill();
+  g.fillStyle=fur;g.beginPath();g.arc(-15,24,7,0,TAU);g.arc(15,24,7,0,TAU);g.fill();
+  g.fillStyle=face;g.beginPath();g.arc(-15,24,3.5,0,TAU);g.arc(15,24,3.5,0,TAU);g.fill();
+  g.fillStyle=fur;g.beginPath();g.arc(0,24,15,0,TAU);g.fill();
+  g.fillStyle=face;g.beginPath();g.ellipse(0,28,11,9,0,0,TAU);g.fill();
+  const acc=sk.acc;
+  if(acc==='ninja'){g.fillStyle='#1b1b22';g.fillRect(-15,18,30,9);g.beginPath();g.moveTo(13,20);g.lineTo(24,15);g.lineTo(22,22);g.lineTo(13,25);g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(-5,22.5,3.6,2.4,0,0,TAU);g.ellipse(5,22.5,3.6,2.4,0,0,TAU);g.fill()}
+  g.fillStyle='#1b1008';g.beginPath();g.arc(-5,23,2.6,0,TAU);g.arc(5,23,2.6,0,TAU);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(-4.2,22.2,.9,0,TAU);g.arc(5.8,22.2,.9,0,TAU);g.fill();
+  g.strokeStyle='#1b1008';g.lineWidth=1.6;g.beginPath();
+  if(oh)g.arc(0,32,3,0,TAU);else g.arc(0,29,4.5,.2,Math.PI-.2);
+  g.stroke();
+  if(acc==='pirate'){
+    g.fillStyle='#c8361e';g.beginPath();g.arc(0,22,15.5,Math.PI*1.08,Math.PI*1.92);g.closePath();g.fill();
+    g.beginPath();g.moveTo(12,13);g.lineTo(22,8);g.lineTo(20,16);g.closePath();g.fill();
+    g.fillStyle='#fff';for(const x of [-7,0,7]){g.beginPath();g.arc(x,13,1.4,0,TAU);g.fill()}
+    g.strokeStyle='#111';g.lineWidth=1.3;g.beginPath();g.moveTo(-14,17);g.lineTo(13,29);g.stroke();
+    g.fillStyle='#111';g.beginPath();g.ellipse(5,23,4.4,3.8,0,0,TAU);g.fill();
+  }
+  if(acc==='jm'||acc==='hunter'){ // headband: Jamaica's black, green and gold, or a red croc-hunter band
+    const cols=acc==='jm'?['#009b3a','#fed100','#111']:['#c8361e','#8a1f10','#c8361e'];
+    for(let i=0;i<3;i++){g.fillStyle=cols[i];g.beginPath();g.ellipse(0,15.5+i*2.4,14.2-i*.6,1.6,0,0,TAU);g.fill()}
+    g.fillStyle=cols[0];g.beginPath();g.moveTo(12,16);g.lineTo(23,12);g.lineTo(21,19);g.closePath();g.fill();
+    g.fillStyle=cols[1];g.beginPath();g.moveTo(12,18);g.lineTo(22,21);g.lineTo(18,25);g.closePath();g.fill();
+  }
+  if(crown||acc==='crown'){g.fillStyle='#ffd23f';g.beginPath();g.moveTo(-10,12);g.lineTo(-10,3);g.lineTo(-5,8);g.lineTo(0,1);g.lineTo(5,8);g.lineTo(10,3);g.lineTo(10,12);g.closePath();g.fill();g.fillStyle='#c8361e';g.beginPath();g.arc(0,8,1.6,0,TAU);g.fill()}
+  if(acc==='shine'){g.fillStyle='rgba(255,255,255,.85)';for(const [x,y,r] of [[-12,8,2],[14,40,1.6],[-16,58,1.4],[10,6,1.2]]){g.beginPath();g.moveTo(x,y-r*2.2);g.lineTo(x+r*.6,y);g.lineTo(x,y+r*2.2);g.lineTo(x-r*.6,y);g.closePath();g.fill()}}
+}
 function drawMonkey(){
   if(mon.hide||(mon.gone&&chomp&&chomp.t>.45))return;
   ctx.save();ctx.translate(mon.x-camX,mon.y);ctx.rotate(-mon.rot);ctx.scale(1.15,1.15);
   const fly=mon.on<0;
-  ctx.strokeStyle='#6b3f22';ctx.lineWidth=5;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(-4,62);ctx.bezierCurveTo(-34,70,-36,40,-22,38);ctx.bezierCurveTo(-14,38,-14,48,-20,48);ctx.stroke();
-  ctx.strokeStyle='#7a4a2a';ctx.lineWidth=7;
-  ctx.beginPath();ctx.moveTo(-9,40);ctx.quadraticCurveTo(-8,12,fly?-10:-1,fly?2:0);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(9,40);ctx.quadraticCurveTo(8,12,fly?10:1,fly?2:0);ctx.stroke();
-  const kick=fly?Math.sin(t*20)*6:Math.sin(t*3)*3;
-  ctx.beginPath();ctx.moveTo(-7,66);ctx.lineTo(-12-kick,82);ctx.moveTo(7,66);ctx.lineTo(12+kick,82);ctx.stroke();
-  ctx.fillStyle='#7a4a2a';ctx.beginPath();ctx.ellipse(0,54,15,19,0,0,TAU);ctx.fill();
-  ctx.fillStyle='#e8b98a';ctx.beginPath();ctx.ellipse(0,57,9,12,0,0,TAU);ctx.fill();
-  ctx.fillStyle='#7a4a2a';ctx.beginPath();ctx.arc(-15,24,7,0,TAU);ctx.arc(15,24,7,0,TAU);ctx.fill();
-  ctx.fillStyle='#e8b98a';ctx.beginPath();ctx.arc(-15,24,3.5,0,TAU);ctx.arc(15,24,3.5,0,TAU);ctx.fill();
-  ctx.fillStyle='#7a4a2a';ctx.beginPath();ctx.arc(0,24,15,0,TAU);ctx.fill();
-  ctx.fillStyle='#e8b98a';ctx.beginPath();ctx.ellipse(0,28,11,9,0,0,TAU);ctx.fill();
-  ctx.fillStyle='#1b1008';ctx.beginPath();ctx.arc(-5,23,2.6,0,TAU);ctx.arc(5,23,2.6,0,TAU);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-4.2,22.2,.9,0,TAU);ctx.arc(5.8,22.2,.9,0,TAU);ctx.fill();
-  ctx.strokeStyle='#1b1008';ctx.lineWidth=1.6;ctx.beginPath();
-  if(fly||state==='dying'||state==='timeup')ctx.arc(0,32,3,0,TAU);else ctx.arc(0,29,4.5,.2,Math.PI-.2);
-  ctx.stroke();
-  if(level>=91||state==='won'){ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(-10,12);ctx.lineTo(-10,3);ctx.lineTo(-5,8);ctx.lineTo(0,1);ctx.lineTo(5,8);ctx.lineTo(10,3);ctx.lineTo(10,12);ctx.closePath();ctx.fill()}
+  paintMonkey(ctx,skin(),fly,fly?Math.sin(t*20)*6:Math.sin(t*3)*3,fly||state==='dying'||state==='timeup',level>=91||state==='won');
   ctx.restore();
 }
 function river(){
@@ -1313,7 +1374,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'){if(state==='play')pause();else if(state==='paused')resume();return}
   if(state==='paused'){if(e.code==='Space'){e.preventDefault();resume()}return}
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'){
-    if(!$('board').hidden)return;
+    if(!$('board').hidden||!$('mpanel').hidden)return;
     if(e.target.closest&&e.target.closest('button')&&state!=='play')return;
     e.preventDefault();if(state==='play')release();else if(state==='menu'||state==='over'&&$('board').hidden)start();
   }
@@ -1322,6 +1383,137 @@ $('nm').addEventListener('change',saveName);$('nm').addEventListener('blur',save
 $('start').addEventListener('click',()=>{saveName();start()});
 $('again').addEventListener('click',start);
 $('oMenu').addEventListener('click',toMenu);
+// ---------- missions, awards and monkey skins (saved on this phone; skins are looks only) ----------
+const ACH=[
+  {id:'swing1',n:'First Swing',d:'Catch your first vine'},
+  {id:'perf3',n:'Perfectionist',d:'3 perfect catches in a row'},
+  {id:'gold1',n:'Golden Touch',d:'Grab a golden banana'},
+  {id:'frenzy1',n:'Banana Frenzy',d:'Trigger a Banana Frenzy'},
+  {id:'frenzy10',n:'Frenzy Fiend',d:'Trigger 10 Banana Frenzies',goal:10,stat:'frenzies'},
+  {id:'run100',n:'Banana Hoard',d:'100 bananas in one run'},
+  {id:'run300',n:'Banana Baron',d:'300 bananas in one run'},
+  {id:'zone2',n:'Zone Hopper',d:'Reach Zone 2'},
+  {id:'zone7',n:'Night Owl',d:'Reach the Moonlit Jungle (Zone 7)'},
+  {id:'lv50',n:'Halfway There',d:'Reach level 50'},
+  {id:'boss1',n:'Boss Slayer',d:'Beat a croc boss'},
+  {id:'boss5',n:'Croc Whisperer',d:'Beat 5 croc bosses',goal:5,stat:'bosses'},
+  {id:'king',n:'Golden Banana',d:'Beat King Snapjaw on level 99'},
+  {id:'hc1',n:'Hardcore Hero',d:'Clear Zone 1 in Hardcore'},
+  {id:'daily3',n:'Daily Regular',d:'Play the Daily Challenge on 3 different days',goal:3,stat:'dailyDays'},
+  {id:'share',n:'Social Monkey',d:'Share your score'}
+];
+const SKINS=[
+  {id:'classic',n:'Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a'},
+  {id:'snow',n:'Snow Mango',fur:'#e9e4dc',tail:'#cfc8bd',face:'#f2a59a',need:{life:100}},
+  {id:'ginger',n:'Ginger',fur:'#c8642a',tail:'#a8501f',face:'#f3c79a',need:{life:300}},
+  {id:'night',n:'Night Monkey',fur:'#3a3550',tail:'#2c2840',face:'#c9b9a6',need:{life:750}},
+  {id:'yaad',n:'Yaad Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',acc:'jm',need:{ach:'share'}},
+  {id:'pirate',n:'Pirate Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',acc:'pirate',need:{ach:'boss1'}},
+  {id:'hunter',n:'Croc Hunter',fur:'#6b4630',tail:'#5a3a26',face:'#e8b98a',acc:'hunter',need:{ach:'hc1'}},
+  {id:'ninja',n:'Ninja Mango',fur:'#5a3a26',tail:'#4a2f1f',face:'#e8b98a',acc:'ninja',need:{ach:'frenzy10'}},
+  {id:'golden',n:'Golden Mango',fur:'#e0a82a',tail:'#c48c16',face:'#fbe3a1',acc:'shine',need:{life:2000}},
+  {id:'king',n:'King Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',acc:'crown',need:{ach:'king'}}
+];
+// daily missions: three a day (easy, medium, hard), the same for everyone, paid in lifetime bananas
+const MPOOL=[
+  {k:'bananas',t:[[40,20],[90,40],[160,80]],d:n=>'Collect '+n+' bananas'},
+  {k:'perfects',t:[[5,20],[12,40],[25,80]],d:n=>'Make '+n+' perfect catches'},
+  {k:'streak',t:[[3,20],[4,40],[6,80]],d:n=>'Hit '+n+' perfects in a row'},
+  {k:'golden',t:[[1,20],[2,40],[4,80]],d:n=>'Grab '+n+(n===1?' golden banana':' golden bananas')},
+  {k:'swings',t:[[30,20],[70,40],[130,80]],d:n=>'Catch '+n+' vines'},
+  {k:'levels',t:[[3,20],[6,40],[10,80]],d:n=>'Clear '+n+' levels in one run'},
+  {k:'frenzy',t:[[1,30],[1,40],[2,80]],d:n=>n===1?'Trigger a Banana Frenzy':'Trigger '+n+' Banana Frenzies'},
+  {k:'daily',t:[[1,20],[1,25],[1,30]],d:()=>'Play today’s Daily Challenge'}
+];
+let prog=Object.assign({life:0,frenzies:0,bosses:0,dailyDays:[],ach:{},skin:'classic',mis:null},store.get('prog',{}));
+let runCleared=0;
+function saveProg(){store.set('prog',prog)}
+const skinOK=k=>!k.need||(k.need.life&&prog.life>=k.need.life)||(k.need.ach&&!!prog.ach[k.need.ach]);
+const skin=()=>{const k=SKINS.find(x=>x.id===prog.skin);return k&&skinOK(k)?k:SKINS[0]};
+const skinNeed=k=>k.need.life?'Collect '+k.need.life.toLocaleString('en-US')+' lifetime bananas ('+Math.min(prog.life,k.need.life).toLocaleString('en-US')+' so far)':'Award: '+ACH.find(a=>a.id===k.need.ach).n;
+// notices queue up so they don't cover each other
+const noteQ=[];
+function notify(msg){noteQ.push(msg);if(noteQ.length===1)showNote()}
+function showNote(){if(!noteQ.length)return;toast(noteQ[0],2300);setTimeout(()=>{noteQ.shift();showNote()},2500)}
+function unlock(id){
+  if(prog.ach[id])return;
+  prog.ach[id]=Date.now();saveProg();
+  const a=ACH.find(x=>x.id===id);notify('Award unlocked: '+a.n+'!');SFX.clear();
+  const sk=SKINS.find(s=>s.need&&s.need.ach===id);if(sk)notify(sk.n+' unlocked! Wear it in Missions & monkeys.');
+  renderProgBtn();
+}
+function addLife(n){
+  if(n<=0)return;const before=prog.life;prog.life+=n;saveProg();
+  for(const k of SKINS)if(k.need&&k.need.life&&before<k.need.life&&prog.life>=k.need.life)notify(k.n+' unlocked! Wear it in Missions & monkeys.');
+}
+function todaysMissions(){
+  const d=jmDay(),rng=seeded(dayNum(d)*40503^0xBEEF),pool=MPOOL.slice(),out=[];
+  for(let tier=0;tier<3;tier++){const m=pool.splice(Math.floor(rng()*pool.length),1)[0];out.push({k:m.k,n:m.t[tier][0],r:m.t[tier][1],d:m.d(m.t[tier][0])})}
+  return out;
+}
+function missionState(){
+  if(!prog.mis||prog.mis.day!==jmDay())prog.mis={day:jmDay(),p:{},done:{}};
+  return prog.mis;
+}
+// progress on today's missions: add, or keep the best (for "in a row" and "in one run")
+function bump(k,v,best){
+  const st=missionState();let changed=false;
+  for(const m of todaysMissions()){
+    if(m.k!==k||st.done[k])continue;
+    st.p[k]=best?Math.max(st.p[k]||0,v):(st.p[k]||0)+v;changed=true;
+    if(st.p[k]>=m.n){st.done[k]=true;notify('Mission complete: '+m.d+' (+'+m.r+' bananas)');addLife(m.r)}
+  }
+  if(changed){saveProg();renderProgBtn()}
+}
+function renderProgBtn(){
+  const b=$('toProg');if(!b)return;const st=missionState(),n=todaysMissions().filter(m=>st.done[m.k]).length;
+  b.textContent='Missions & monkeys · '+n+'/3';
+}
+// ----- the panel -----
+let progTab='m';
+function renderProg(){
+  $('lifeL').textContent='Lifetime bananas: '+prog.life.toLocaleString('en-US');
+  for(const [id,t] of [['tM','m'],['tA','a'],['tS','s']])$(id).setAttribute('aria-pressed',progTab===t);
+  const body=$('mBody');body.textContent='';
+  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+  if(progTab==='m'){
+    body.append(el('p','mnote','Today’s missions · the same for everyone · new ones at midnight'));
+    const st=missionState();
+    for(const m of todaysMissions()){
+      const done=!!st.done[m.k],p=Math.min(m.n,st.p[m.k]||0),c=el('div','mcard'+(done?' done':''));
+      const top=el('div','mtop');top.append(el('b',null,m.d),el('span','mrw',done?'Done':'+'+m.r+' bananas'));
+      const bar=el('div','bar2'),fill=el('i');fill.style.width=(p/m.n*100)+'%';bar.append(fill);
+      c.append(top,bar,el('span','mp',p+' / '+m.n));body.append(c);
+    }
+    body.append(el('p','mnote','Mission bananas count toward lifetime bananas, which unlock monkeys. They don’t change leaderboard scores.'));
+  }else if(progTab==='a'){
+    const n=ACH.filter(a=>prog.ach[a.id]).length;body.append(el('p','mnote',n+' of '+ACH.length+' awards'));
+    for(const a of ACH){
+      const got=!!prog.ach[a.id],c=el('div','acard'+(got?' got':''));
+      const ic=el('span','aic',got?'✓':'');c.append(ic);
+      const tx=el('div','atx');tx.append(el('b',null,a.n));
+      const sk=SKINS.find(s=>s.need&&s.need.ach===a.id);
+      let sub=a.d+(a.goal&&!got?' ('+Math.min(a.goal,a.stat==='dailyDays'?prog.dailyDays.length:prog[a.stat]||0)+'/'+a.goal+')':'');
+      if(sk)sub+=' · unlocks '+sk.n;
+      tx.append(el('span',null,sub));c.append(tx);body.append(c);
+    }
+  }else{
+    const grid=el('div','sgrid');
+    for(const k of SKINS){
+      const ok=skinOK(k),on=skin().id===k.id,c=el('button','scard'+(on?' on':'')+(ok?'':' locked'));c.type='button';
+      const cv2=document.createElement('canvas');cv2.width=176;cv2.height=200;const g=cv2.getContext('2d');
+      g.scale(2,2);g.translate(44,10);g.scale(.95,.95);if(!ok)g.globalAlpha=.35;
+      g.strokeStyle='#2f6b2a';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(0,-14);g.lineTo(0,2);g.stroke();
+      paintMonkey(g,k,false,0,false,false);
+      c.append(cv2,el('b',null,k.n),el('span',null,on?'Wearing':ok?'Tap to wear':skinNeed(k)));
+      if(ok)c.addEventListener('click',()=>{prog.skin=k.id;saveProg();renderProg()});else c.disabled=true;
+      grid.append(c);
+    }
+    body.append(grid);
+  }
+}
+function openProg(){progTab='m';renderProg();$('menu').hidden=true;$('mpanel').hidden=false;$('pClose').focus()}
+
 // ---------- sharing and friend challenges ----------
 // A shared link carries the score to beat: #beat-432-Gilly, #beat-hc-120-Gilly, #beat-daily-20261208-57-Gilly
 const GAME_URL='https://876lab.github.io/croc-river-swing-/';
@@ -1347,12 +1539,16 @@ function shareLink(){
   return GAME_URL+'#beat-'+(gm==='hc'?'hc-':gm==='daily'?'daily-'+dailyKey.replace(/-/g,'')+'-':'')+bananas+(nm?'-'+nm:'');
 }
 async function shareRun(){
-  const text=shareText(),url=shareLink();track('share');
+  const text=shareText(),url=shareLink();track('share');unlock('share');
   try{if(navigator.share){await navigator.share({title:'Croc River Swing',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('Copied! Paste it in WhatsApp or anywhere.');return}catch(e){}
   toast(text+' '+url,9000); // last resort: show it so it can be selected and copied
 }
 $('share').addEventListener('click',shareRun);
+$('toProg').addEventListener('click',openProg);
+$('pClose').addEventListener('click',()=>{$('mpanel').hidden=true;$('menu').hidden=false;renderProgBtn()});
+for(const [id,t] of [['tM','m'],['tA','a'],['tS','s']])$(id).addEventListener('click',()=>{progTab=t;renderProg()});
+renderProgBtn();
 addEventListener('hashchange',readChallenge);
 let prev='play',stopped=false;
 // Web pages can't close themselves on phones, so Quit saves, stops everything and explains how to close.
@@ -1370,7 +1566,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-11';
+const VERSION='2026.12.08-13';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -1387,7 +1583,7 @@ function pause(){
 function resume(){if(state!=='paused')return;state=prev;$('paused').hidden=true;updToast();try{ac&&ac.resume()}catch(e){}}
 function toMenu(){
   reset();state='menu';banT=0;
-  for(const id of ['paused','over','board','ban','hud'])$(id).hidden=true;
+  for(const id of ['paused','over','board','mpanel','ban','hud'])$(id).hidden=true;
   showMenu();updToast();
 }
 $('pause').addEventListener('click',pause);
