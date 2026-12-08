@@ -790,14 +790,14 @@ function start(){
 // Same server, two addresses: some Wi-Fi networks block sslip.io names, so the bare IP comes first.
 const LB_APIS=['https://157.245.98.232','https://157-245-98-232.sslip.io'];
 const LB_API=LB_APIS[0]||'';
-let LB_BASE=null;
+let LB_BASE=null,serverDaily=false; // serverDaily: the server knows daily/weekly boards (its /health has 'today')
 // use whichever address answers first
 async function pickBase(){
   LB_BASE=null;
   try{
     LB_BASE=await Promise.any(LB_APIS.map(async u=>{
       const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),7000);
-      try{const r=await fetch(u+'/health',{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error(r.status);return u}finally{clearTimeout(tm)}
+      try{const r=await fetch(u+'/health',{cache:'no-store',signal:ctl.signal});if(!r.ok)throw new Error(r.status);const j=await r.json().catch(()=>({}));if(j&&j.today)serverDaily=true;return u}finally{clearTimeout(tm)}
     }));
   }catch(e){}
   return LB_BASE;
@@ -858,6 +858,7 @@ async function flushPending(){
   for(const k of POSTABLE){
     const p=store.get('pending.'+k,null);if(!p)continue;
     if(k==='daily'&&p.day!==jmDay()){store.set('pending.'+k,null);continue} // yesterday's daily is closed
+    if(k==='daily'&&!serverDaily)continue; // older server: keep it until the server is updated
     try{
       const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,day:p.day,player:token,name:myName,bananas:p.bananas,level:p.level})});
       uid=j.best.id;store.set('pubId',uid);mine[k]=clean(j.best);store.set('pending.'+k,null);
@@ -869,6 +870,7 @@ async function fetchBoard(){
   if(fetching)return;fetching=true;
   await flushPending();
   for(const k of VIEWS){
+    if((k==='daily'||k==='week')&&!serverDaily&&LB_BASE)continue;
     try{
       const j=await api('/scores?limit=50&board='+k+(k==='daily'?'&day='+jmDay():''));
       board[k]=(j.scores||[]).map(r=>({id:String(r.id),...clean(r)}));dbState='ok';lbErr='';
@@ -902,7 +904,7 @@ function postScore(){
   const bananas=bananasNow(),level=levelNow(),k=gm;
   writing=writing.then(async()=>{
     if(bananas<=0||!canPost)return;
-    if(mode==='api'){try{await apiPost(k,myName,bananas,level)}catch(e){if(e.status===400)canPost=false;else{lbErr=errText(e);keepPending(k,bananas,level);renderBoard()}}return}
+    if(mode==='api'){if(k==='daily'&&LB_BASE&&!serverDaily){keepPending(k,bananas,level);return}try{await apiPost(k,myName,bananas,level)}catch(e){if(e.status===400)canPost=false;else{lbErr=errText(e);keepPending(k,bananas,level);renderBoard()}}return}
     if(mode!=='claude'||!db||!uid)return;
     await claudeKeep(k,bananas,level);
     if(k==='normal')await claudeKeep('week',bananas,level);
@@ -1368,7 +1370,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-10';
+const VERSION='2026.12.08-11';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
