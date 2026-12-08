@@ -2,6 +2,14 @@
 
 ## 2026-12-08
 
+- Growth kit:
+  - Share score: a button on the results screen opens the phone's share sheet (WhatsApp and the rest), or copies the message. The message carries your score and medal plus a "Beat my score" link.
+  - Beat-my-score links (`#beat-432-Gilly`, `#beat-hc-…`, `#beat-daily-YYYYMMDD-…`): the game opens in the right mode with a banner ("Gilly got 432 bananas. Can you beat it?") and says on the results screen whether you beat it.
+  - Link previews: a picture card (og.png) with title and description when the link is pasted in WhatsApp and similar apps.
+- Daily Challenge (new mode): the same jungle for everyone each day (seeded layout, same on any screen), starting in one of the first four zones. Play it as often as you like; your best today counts. It never changes Normal or Hardcore progress, and a new one starts at midnight Jamaica time.
+- Leaderboard tabs: Today (daily), This week (Normal, resets Monday), All time, Hardcore. The board opens on This week for Normal players, so newcomers have a board they can win.
+- Server: daily and weekly boards (admin delete clears them too), plus counts of shares, challenge-link visits and daily runs on the stats page.
+
 - Banana Frenzy (players asked for a reward for perfect streaks): 6 perfect catches in a row gives 8 seconds of double bananas, a banana magnet, a gold glow on Mango and +5 seconds. A "Perfect 4/6" counter under the swing goal shows how close you are.
 - Anonymous play counting on the leaderboard server: the game sends "open", "run" and "end" (with the level reached), tagged with a random id per phone and no personal info. The owner sees players today, this week, this month and ever, new vs returning, runs, and where runs end, on a private page (/stats?key=…). The menu says plays are counted anonymously.
 

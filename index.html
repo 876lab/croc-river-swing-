@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Croc River Swing</title>
 <meta name="claude:search" content="A one-tap jungle arcade game where a monkey swings from vine to vine above a crocodile-filled river, across 99 levels in ten jungle zones from sunrise to a golden temple. Tap to let go and catch the next vine; collect bananas for score and extra time, earn medals, and post your best banana run to a shared leaderboard under a nickname. Similar to Flappy Bird or Stick Hero style timing games.">
+<meta name="description" content="Swing Mango through 99 jungle levels, grab bananas and don’t get chomped. Live leaderboard and a new daily challenge.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Croc River Swing">
+<meta property="og:description" content="Swing Mango through 99 jungle levels, grab bananas and don’t get chomped. Can you top the leaderboard?">
+<meta property="og:url" content="https://876lab.github.io/croc-river-swing-/">
+<meta property="og:image" content="https://876lab.github.io/croc-river-swing-/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Croc River Swing: a monkey swinging on a vine above a crocodile">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -39,6 +49,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .pill{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px;background:var(--pill);padding:5px 12px;border-radius:999px;backdrop-filter:blur(4px);white-space:nowrap}
 .pill svg{width:18px;height:18px;flex:none}
 .pill.hc{background:rgba(140,20,20,.78)}
+.pill.dly{background:#ffb02e;color:#3b1d02}
 .pill.low{background:#c8361e;animation:throb .5s ease-in-out infinite alternate}
 @keyframes throb{to{transform:scale(1.08)}}
 .mid{text-align:center}
@@ -90,11 +101,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .name{display:flex;gap:8px;align-items:center;justify-content:center;margin:0 auto 14px;max-width:300px}
 .name label{font-weight:800;font-size:15px;white-space:nowrap}
 .name input{flex:1;height:44px;border-radius:12px;border:2px solid rgba(255,248,230,.3);background:rgba(0,0,0,.25);color:var(--ink);font:700 16px Nunito,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:320px;margin:0 auto 6px;background:rgba(0,0,0,.28);padding:4px;border-radius:14px}
+.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;max-width:320px;margin:0 auto 6px;background:rgba(0,0,0,.28);padding:4px;border-radius:14px}
 .modes button{height:44px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:800 16px Nunito,sans-serif;cursor:pointer}
 .modes button[aria-pressed=true]{background:var(--mango);color:#3b1d02}
 .modes button#mHard[aria-pressed=true]{background:#c8361e;color:#fff}
+.modes button{font-size:15px}
 .ml{font-size:14px;font-weight:700;opacity:.92;margin:0 auto 10px;max-width:320px;min-height:21px}
+.zones[hidden]{display:none}
 .zones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:320px;margin:0 auto 6px}
 .zones button{height:44px;border-radius:12px;border:2px solid transparent;background:rgba(0,0,0,.28);color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer;display:grid;place-items:center}
 .zones button[aria-pressed=true]{border-color:var(--mango);background:rgba(255,176,46,.22)}
@@ -105,6 +118,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .btn{min-height:52px;padding:0 30px;border:0;border-radius:999px;background:var(--mango);color:#3b1d02;font:800 18px Nunito,sans-serif;cursor:pointer;box-shadow:0 5px 0 #b86d00,0 10px 22px rgba(0,0,0,.3);transition:transform .08s}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b86d00}
 .ghost{min-height:44px;padding:0 18px;border:2px solid rgba(255,248,230,.35);border-radius:999px;background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer}
+.ghost.share{border-color:var(--mango);color:var(--mango)}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .ban{position:fixed;left:0;right:0;bottom:14%;text-align:center;z-index:2;pointer-events:none;animation:pop .3s cubic-bezier(.2,1.6,.4,1);padding:0 16px}
 .ban em{display:block;font-style:normal;font-weight:800;font-size:16px;color:#fff8e6;text-shadow:0 2px 6px rgba(0,0,0,.6);margin-bottom:4px}
@@ -120,11 +134,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .upd button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--mango);color:#3b1d02;font:800 15px Nunito,sans-serif;cursor:pointer}
 </style>
 <div class="upd" id="upd" hidden role="status">New version ready<button id="updGo">Reload</button></div>
+<style>
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;max-width:min(92vw,420px);background:var(--card);color:var(--ink);padding:12px 18px;border-radius:16px;font-weight:700;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.45);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.toast[hidden]{display:none}
+.chal{background:linear-gradient(90deg,#ffb02e,#ffd23f);color:#3b1d02;border-radius:16px;padding:10px 14px;margin:0 auto 14px;max-width:320px;box-shadow:0 6px 0 #b86d00}
+.chal[hidden]{display:none}
+.chal b{display:block;font-size:17px}
+.chal span{font-weight:700;font-size:14px}
+</style>
+<div class="toast" id="toast" hidden role="status"></div>
 <div class="ban" id="ban" hidden><em id="banZ"></em><b id="banT">Level 1</b><span id="banS">5 swings in 24 seconds</span><i id="banTip" hidden></i></div>
 
 <div class="ov" id="menu">
   <div class="card">
     <h1>Croc River Swing</h1>
+    <div class="chal" id="chal" hidden><b id="chT"></b><span id="chS">Can you beat it?</span></div>
     <p class="sub">King Snapjaw stole the Golden Banana! Help Mango the monkey swing through 99 levels and ten jungles to win it back.</p>
     <ul class="how">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 11V5a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.6 2.3L18 18a3 3 0 0 1-3 3h-3a4 4 0 0 1-3.2-1.6L5 15"/></svg>Tap to let go, fly, grab the next vine</li>
@@ -133,7 +157,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
       <li><svg viewBox="0 0 24 24" fill="#ff8f7a"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>New zone? You get 2 tries to clear it</li>
     </ul>
     <div class="name"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" spellcheck="false"></div>
-    <div class="modes" role="group" aria-label="Game mode"><button type="button" id="mNormal">Normal</button><button type="button" id="mHard">Hardcore</button></div>
+    <div class="modes" role="group" aria-label="Game mode"><button type="button" id="mNormal">Normal</button><button type="button" id="mHard">Hardcore</button><button type="button" id="mDaily">Daily</button></div>
     <div class="ml" id="ml"></div>
     <div class="zones" id="zones" role="group" aria-label="Start zone"></div>
     <div class="zl" id="zl">Zone 1: Sunrise Grove</div>
@@ -190,7 +214,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="trl" id="trl"></div>
     <div class="rank" id="rk"></div>
     <div class="row"><button class="btn" id="again">Swing again</button></div>
-    <div class="row"><button class="ghost" id="oBoard">Leaderboard</button><button class="ghost" id="oMenu">Main menu</button></div>
+    <div class="row"><button class="ghost share" id="share">Share score</button><button class="ghost" id="oBoard">Leaderboard</button><button class="ghost" id="oMenu">Main menu</button></div>
   </div>
 </div>
 
@@ -198,8 +222,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .panel{background:var(--card);border-radius:22px;padding:20px 16px 16px;max-width:420px;width:100%;margin:auto;box-shadow:0 20px 50px rgba(0,0,0,.45)}
 .panel h2{color:var(--mango)!important;font-size:38px!important;text-shadow:0 3px 0 #7a3d0b!important;text-align:center}
 .bsub{text-align:center;font-size:14px;font-weight:700;opacity:.85;margin:6px 0 12px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.28);padding:4px;border-radius:14px;margin:12px 0 0}
-.tabs button{height:44px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:rgba(0,0,0,.28);padding:4px;border-radius:14px;margin:12px 0 0}
+.tabs button{height:44px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:800 14px Nunito,sans-serif;cursor:pointer;padding:0 2px;line-height:1.1}
 .tabs button[aria-pressed=true]{background:var(--mango);color:#3b1d02}
 .tabs button#tabH[aria-pressed=true]{background:#c8361e;color:#fff}
 .list{list-style:none;margin:0;padding:0;max-height:min(56vh,460px);overflow-y:auto}
@@ -218,7 +242,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 <div class="ov" id="board" hidden>
   <div class="panel">
     <h2>Top bananas</h2>
-    <div class="tabs" role="group" aria-label="Which leaderboard"><button type="button" id="tabN">Normal</button><button type="button" id="tabH">Hardcore</button></div>
+    <div class="tabs" role="group" aria-label="Which leaderboard"><button type="button" id="tabD">Today</button><button type="button" id="tabW">This week</button><button type="button" id="tabN">All time</button><button type="button" id="tabH">Hardcore</button></div>
     <div class="bsub" id="bsub">Most bananas in a single run</div>
     <ul class="list" id="list"></ul>
     <div class="note" id="bnote"></div>
@@ -236,6 +260,11 @@ const $=id=>document.getElementById(id);
 const G=1350,BOOST=1.2,KX=190,KY=170,GRAB=34,TAU=Math.PI*2,SPRING=1.3;
 let W=480,H=640,AY=80,LK=1;
 const rnd=(a,b)=>a+Math.random()*(b-a);
+// Vine layout has its own random source so the Daily Challenge can seed it (same jungle for everyone that day).
+// Visual effects keep using rnd, so they never shift the layout.
+let vr=Math.random,genW=0,genLK=0;
+const vrnd=(a,b)=>a+vr()*(b-a);
+function seeded(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 function grabAt(ax,L,a,px,py){
   const dx=Math.sin(a),dy=Math.cos(a),rx=px-ax,ry=py-AY;
   const along=rx*dx+ry*dy,perp=Math.abs(rx*dy-ry*dx);
@@ -271,15 +300,15 @@ function makeVine(prev,hard,tw={}){
   let v,r;
   const need=Math.max(.08,.2-hard*.0045);
   for(let i=0;i<40;i++){
-    v={x:prev.x+rnd(220,Math.min(270+hard*5,W*.58))+(prev.spring?rnd(20,45):0),L:rnd(150,250)*LK,A:rnd(.5,.8+hard*.004),ph:rnd(0,TAU),w:TAU/Math.max(1.2,rnd(1.8,2.6)-hard*.025)};
-    if(Math.random()<(tw.spring||0))v.spring=1;
-    if(Math.random()<(tw.slide||0))v.slide=rnd(40,80);
-    if(Math.random()<(tw.wind||0))v.wind=(Math.random()<.5?-1:1)*rnd(140,300);
-    if(Math.random()<(tw.moss||0))v.moss=1;else if(Math.random()<(tw.snap||0))v.snap=1;
+    v={x:prev.x+vrnd(220,Math.min(270+hard*5,(genW||W)*.58))+(prev.spring?vrnd(20,45):0),L:vrnd(150,250)*(genLK||LK),A:vrnd(.5,.8+hard*.004),ph:vrnd(0,TAU),w:TAU/Math.max(1.2,vrnd(1.8,2.6)-hard*.025)};
+    if(vr()<(tw.spring||0))v.spring=1;
+    if(vr()<(tw.slide||0))v.slide=vrnd(40,80);
+    if(vr()<(tw.wind||0))v.wind=(vr()<.5?-1:1)*vrnd(140,300);
+    if(vr()<(tw.moss||0))v.moss=1;else if(vr()<(tw.snap||0))v.snap=1;
     r=reachable(prev,v);if(r.frac>=need)return [v,r];
   }
   for(let i=0;i<40;i++){
-    v={x:prev.x+rnd(200,240),L:rnd(170,230)*LK,A:rnd(.6,.75),ph:rnd(0,TAU),w:TAU/rnd(1.9,2.3)};
+    v={x:prev.x+vrnd(200,240),L:vrnd(170,230)*(genLK||LK),A:vrnd(.6,.75),ph:vrnd(0,TAU),w:TAU/vrnd(1.9,2.3)};
     r=reachable(prev,v);if(r.frac>=.08)break;
   }
   return [v,r];
@@ -309,15 +338,26 @@ let S=1,dpr=1,vines=[],nanas=[],mon,camX=0,state='menu',t=0,last=0,muted=false,a
 let streak=0,level=1,startZone=0,goal=5,swings=0,timeLeft=24,bananas=0,banT=0,floaters=[],parts=[],chomp=null,reason='croc',nearMiss=999,flash=0;
 let Z=ZONES[0];
 const store={get(k,d){try{const v=localStorage.getItem('crocSwing.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('crocSwing.'+k,JSON.stringify(v))}catch(e){}}};
-// Normal and Hardcore keep separate progress, bests and runs (hardcore keys start with "hc.")
-let gm=store.get('mode','normal')==='hc'?'hc':'normal';
-const K=k=>gm==='hc'?'hc.'+k:k;
+// Normal, Hardcore and Daily keep separate progress, bests and runs
+// (hardcore keys start with "hc.", daily ones with "daily.<day>.")
+let gm=['hc','daily'].includes(store.get('mode','normal'))?store.get('mode','normal'):'normal';
+// days and weeks follow Jamaica time (UTC-5, no daylight saving): they flip at local midnight, weeks start Monday
+const jmDay=(t=Date.now())=>new Date(t-5*3600e3).toISOString().slice(0,10);
+const jmWeek=(t=Date.now())=>{const d=new Date(t-5*3600e3);d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)};
+let dailyKey=jmDay();
+const dayNum=d=>Math.round(Date.parse(d+'T00:00:00Z')/864e5);
+const dailyZone=()=>dayNum(dailyKey)%4;   // today's jungle rotates through the first four zones
+const K=k=>gm==='hc'?'hc.'+k:gm==='daily'?'daily.'+dailyKey+'.'+k:k;
 let bestN,bestL,unlocked,runs;
 muted=store.get('mute',false);
 // Two tries for your newest zone (three if you cleared the zone before it without failing).
 // Run out and you drop back one zone. Zone 1 has no limit.
 let tries,triesMax,triesZone,tryResult=null;
 function loadProgress(){
+  if(gm==='daily'){
+    dailyKey=jmDay();bestN=store.get(K('bestBananas'),0);bestL=store.get(K('bestLevel'),1);runs=store.get(K('runs'),[]);
+    unlocked=0;startZone=dailyZone();tries=triesMax=2;triesZone=0;return;
+  }
   bestN=store.get(K('bestBananas'),0);bestL=store.get(K('bestLevel'),1);unlocked=store.get(K('zone'),0);runs=store.get(K('runs'),[]);
   startZone=Math.min(store.get(K('startZone'),0),unlocked);
   tries=store.get(K('tries'),2);triesMax=store.get(K('triesMax'),2);triesZone=store.get(K('triesZone'),unlocked);
@@ -370,14 +410,16 @@ function twists(){
 function addVine(){
   const [v,r]=makeVine(vines[vines.length-1],hardOf(level),twists());
   vines.push(v);
-  if(r.pts.length&&Math.random()<.75){
-    const p=r.pts[Math.floor(r.pts.length*rnd(.3,.7))];
-    nanas.push({x:p[0],dy:p[1]+rnd(-8,8),got:false,bob:rnd(0,TAU),gold:Math.random()<.1});
+  if(r.pts.length&&vr()<.75){
+    const p=r.pts[Math.floor(r.pts.length*vrnd(.3,.7))];
+    nanas.push({x:p[0],dy:p[1]+vrnd(-8,8),got:false,bob:rnd(0,TAU),gold:vr()<.1});
   }
 }
 function reset(){
+  if(gm==='daily'){dailyKey=jmDay();startZone=dailyZone();vr=seeded(dayNum(dailyKey)*2654435761^0x5eed);genW=520;genLK=1}
+  else{vr=Math.random;genW=0;genLK=0}
   level=startZone*10+1;Z=ZONES[startZone];
-  vines=[{x:160,L:210*LK,A:.72,ph:0,w:TAU/2.1}];nanas=[];
+  vines=[{x:160,L:210*(genLK||LK),A:.72,ph:0,w:TAU/2.1}];nanas=[];
   while(vines.length<6)addVine();
   mon={on:0,from:0,r:vines[0].L*.9,x:0,y:0,vx:0,vy:0,rot:0,spin:0,gone:false,grip:0,grip0:1,warned:false,hide:false};
   camX=camFor(vines[0],vines[1]);
@@ -387,12 +429,12 @@ function reset(){
 }
 function setLevel(first){
   const nz=zoneOf(level),zoneChange=first||ZONES[nz]!==Z;Z=ZONES[nz];
-  if(nz>unlocked){const clean=tries>=triesMax;unlocked=triesZone=nz;tries=triesMax=clean?3:2;saveTries()}
+  if(gm!=='daily'&&nz>unlocked){const clean=tries>=triesMax;unlocked=triesZone=nz;tries=triesMax=clean?3:2;saveTries()}
   goal=goalOf(level);swings=0;timeLeft=timeOf(level);
   const bl=isBoss(level);
   boss=bl?{phase:'idle',next:2.4,t:0,x:0,top:0,hit:false,king:level===99}:null;
-  $('lvl').textContent='Level '+level+(onFrontier()?' '+hearts(tries):'');$('lvl').title=(gm==='hc'?'Hardcore, ':'')+'level '+level+' of 99';$('lvl').classList.toggle('hc',gm==='hc');
-  $('banZ').textContent=(gm==='hc'&&zoneChange?'Hardcore · ':'')+(bl?(level===99?'Final boss':'Boss level'):zoneChange?'Zone '+(nz+1)+': '+Z.n+(onFrontier()?' · '+tries+' tries':''):'');
+  $('lvl').textContent='Level '+level+(onFrontier()?' '+hearts(tries):'');$('lvl').title=(gm==='hc'?'Hardcore, ':gm==='daily'?'Daily challenge, ':'')+'level '+level+' of 99';$('lvl').classList.toggle('hc',gm==='hc');$('lvl').classList.toggle('dly',gm==='daily');
+  $('banZ').textContent=(gm==='daily'&&first?'Daily challenge · ':gm==='hc'&&zoneChange?'Hardcore · ':'')+(bl?(level===99?'Final boss':'Boss level'):zoneChange?'Zone '+(nz+1)+': '+Z.n+(onFrontier()?' · '+tries+' tries':''):'');
   $('banT').textContent=level===99?'King Snapjaw!':bl?'Snapjaw’s guard!':'Level '+level;
   $('banS').textContent=goal+' swings in '+timeLeft+' seconds';
   const tip=bl?'The croc leaps where you hang. Watch for bubbles and keep moving!':zoneChange?Z.tip:'';
@@ -705,7 +747,7 @@ function recordRun(){
   const newBest=bananas>bestN;
   if(newBest){bestN=bananas;store.set(K('bestBananas'),bestN)}
   if(level>bestL){bestL=level;store.set(K('bestLevel'),bestL)}
-  if(bananas>0){runs.push({name:myName,bananas,level,at:Date.now()});runs.sort((a,b)=>b.bananas-a.bananas||b.level-a.level);runs=runs.slice(0,15);store.set(K('runs'),runs)}
+  if(bananas>0){runs.push({name:myName,bananas,level,at:Date.now(),...(gm==='daily'?{day:dailyKey}:{})});runs.sort((a,b)=>b.bananas-a.bananas||b.level-a.level);runs=runs.slice(0,15);store.set(K('runs'),runs)}
   return newBest;
 }
 function gameOver(){
@@ -726,6 +768,10 @@ function gameOver(){
   if(!newBest&&bestN-bananas<=10&&bestN>0)nudge=(bestN-bananas+1)+' more '+(bestN-bananas+1===1?'banana':'bananas')+' beats your best!';
   else if(!won&&left<=2&&left>0)nudge='Only '+left+' swing'+(left>1?'s':'')+' from level '+(level+1)+'!';
   else if(next)nudge=(next.at-bananas)+' more for '+next.n;
+  if(challenge&&challenge.mode===gm){
+    if(bananas>challenge.n){nudge='You beat '+challenge.name+'’s '+challenge.n+'! Share it back to them.';burst(mon.x,mon.y-80,40,'#ffd23f',500)}
+    else nudge=(challenge.n-bananas+1)+' more '+(challenge.n-bananas+1===1?'banana':'bananas')+' to beat '+challenge.name;
+  }
   if(won)nudge='Mango beat King Snapjaw and won back the Golden Banana!';
   $('nudge').textContent=nudge;
   $('over').hidden=false;$('hud').hidden=true;$('ban').hidden=true;
@@ -756,10 +802,15 @@ async function pickBase(){
   }catch(e){}
   return LB_BASE;
 }
-const COL={normal:'scores',hc:'hcscores'},BOARDS=['normal','hc'];
-let db=null,uid=null,dbState='loading',canPost=true,writing=Promise.resolve(),mode='local',view='normal';
-const board={normal:[],hc:[]},mine={normal:null,hc:null},mineLoaded={normal:false,hc:false};
+// Boards: normal (all time), week (normal runs this week), daily (today's challenge), hc (hardcore, all time).
+// Posting: a Normal run also counts for the week; a Daily run only for today.
+const COL={normal:'scores',hc:'hcscores',daily:'dailyscores',week:'weekscores'},BOARDS=['normal','hc'],VIEWS=['daily','week','normal','hc'];
+let db=null,uid=null,dbState='loading',canPost=true,writing=Promise.resolve(),mode='local',view='week';
+const board={normal:[],hc:[],daily:[],week:[]},mine={normal:null,hc:null,daily:null,week:null},mineLoaded={normal:false,hc:false,daily:false,week:false};
 const clean=d=>({name:String(d.name||'Monkey').slice(0,14),bananas:Math.max(0,Math.floor(+d.bananas||0)),level:Math.min(99,Math.max(1,Math.floor(+d.level||1)))});
+// the period a dated board belongs to (daily: Jamaica day, week: Monday it started)
+const periodOf=k=>k==='daily'?jmDay():k==='week'?jmWeek():null;
+const periodField=k=>k==='daily'?'day':k==='week'?'week':null;
 let token=store.get('token','');
 if(!/^[A-Za-z0-9-]{16,64}$/.test(token)){token=Array.from({length:32},()=>'0123456789abcdef'[Math.floor(Math.random()*16)]).join('');try{token=crypto.randomUUID()}catch(e){}store.set('token',token)}
 async function initDb(){
@@ -772,11 +823,17 @@ async function initDb(){
         mode='claude';uid=u?await u.id():null;
         if(u&&u.can){const w=await u.can('data.write');if(w===false)canPost=false}
         const tm=setTimeout(()=>{if(dbState==='loading'){dbState='slow';renderBoard()}},10000);
-        for(const k of BOARDS)db.collection(COL[k]).orderBy('bananas','desc').limit(50).onSnapshot(s=>{
-          clearTimeout(tm);board[k]=s.docs.map(d=>({id:d.id,...clean(d.data()||{})}));
-          dbState='ok';renderBoard();showRank();
-        },()=>{clearTimeout(tm);if(dbState!=='ok')dbState='off';renderBoard()});
-        if(uid)for(const k of BOARDS){const s=await db.doc(COL[k]+'/'+uid).get();mine[k]=s.exists?clean(s.data()||{}):null;mineLoaded[k]=!s.metadata.fromCache||!!mine[k]}
+        for(const k of VIEWS){
+          let q=db.collection(COL[k]);const f=periodField(k);if(f)q=q.where(f,'==',periodOf(k));
+          q.orderBy('bananas','desc').limit(50).onSnapshot(s=>{
+            clearTimeout(tm);board[k]=s.docs.map(d=>({id:d.id,...clean(d.data()||{})}));
+            dbState='ok';renderBoard();showRank();
+          },()=>{clearTimeout(tm);if(dbState!=='ok')dbState='off';renderBoard()});
+        }
+        if(uid)for(const k of VIEWS){
+          const s=await db.doc(COL[k]+'/'+uid).get(),d=s.exists?s.data()||{}:null,f=periodField(k);
+          mine[k]=d&&(!f||d[f]===periodOf(k))?clean(d):null;mineLoaded[k]=!s.metadata.fromCache||!!d;
+        }
         return;
       }
       if(window.top!==window){mode='claude-off';dbState='off';return renderBoard()}
@@ -795,12 +852,14 @@ async function api(path,opt){
 let lbErr='';
 const errText=e=>e&&e.name==='AbortError'?'it took too long to answer':e&&e.status?'it answered with error '+e.status:'no connection';
 // a best score that couldn't be sent (offline at game over) waits here and is sent on the next chance
-function keepPending(k,bn,lv){const p=store.get('pending.'+k,null);if(!p||bn>p.bananas)store.set('pending.'+k,{bananas:bn,level:lv})}
+const POSTABLE=['normal','hc','daily'];
+function keepPending(k,bn,lv){const p=store.get('pending.'+k,null);if(!p||bn>p.bananas||(k==='daily'&&p.day!==dailyKey))store.set('pending.'+k,{bananas:bn,level:lv,...(k==='daily'?{day:dailyKey}:{})})}
 async function flushPending(){
-  for(const k of BOARDS){
+  for(const k of POSTABLE){
     const p=store.get('pending.'+k,null);if(!p)continue;
+    if(k==='daily'&&p.day!==jmDay()){store.set('pending.'+k,null);continue} // yesterday's daily is closed
     try{
-      const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,player:token,name:myName,bananas:p.bananas,level:p.level})});
+      const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,day:p.day,player:token,name:myName,bananas:p.bananas,level:p.level})});
       uid=j.best.id;store.set('pubId',uid);mine[k]=clean(j.best);store.set('pending.'+k,null);
     }catch(e){if(e.status===400)store.set('pending.'+k,null);else{lbErr=errText(e);return}}
   }
@@ -809,9 +868,9 @@ let fetching=false;
 async function fetchBoard(){
   if(fetching)return;fetching=true;
   await flushPending();
-  for(const k of BOARDS){
+  for(const k of VIEWS){
     try{
-      const j=await api('/scores?limit=50&board='+k);
+      const j=await api('/scores?limit=50&board='+k+(k==='daily'?'&day='+jmDay():''));
       board[k]=(j.scores||[]).map(r=>({id:String(r.id),...clean(r)}));dbState='ok';lbErr='';
       if(uid){const m=board[k].find(r=>r.id===uid);if(m)mine[k]=m}
     }catch(e){lbErr=errText(e);if(!board[k].length&&dbState!=='ok')dbState='off'}
@@ -826,8 +885,18 @@ async function fetchBoard(){
   }
 }
 async function apiPost(k,name,bananasN,lv){
-  const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,player:token,name,bananas:bananasN,level:lv})});
+  const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,...(k==='daily'?{day:dailyKey}:{}),player:token,name,bananas:bananasN,level:lv})});
   uid=j.best.id;store.set('pubId',uid);mine[k]=clean(j.best);await fetchBoard();
+}
+// Claude version: keep the better run in one of this viewer's board documents
+async function claudeKeep(k,bananas,level){
+  const ref=db.doc(COL[k]+'/'+uid),f=periodField(k),per=k==='daily'?dailyKey:periodOf(k);
+  if(!mineLoaded[k]){try{const s=await ref.get();if(s.metadata.fromCache&&!s.exists)return;const d=s.exists?s.data()||{}:null;mine[k]=d&&(!f||d[f]===per)?clean(d):null;mineLoaded[k]=true}catch(e){return}}
+  const m=mine[k];
+  if(m&&m.bananas>=bananas&&m.name===myName)return;
+  const best=m&&m.bananas>=bananas?m:{bananas,level};
+  const doc={name:myName,bananas:best.bananas,level:best.level,at:Date.now(),...(f?{[f]:per}:{})};
+  try{await ref.set(doc);mine[k]=clean(doc)}catch(e){if(e&&e.code==='invalid_argument')canPost=false;renderBoard()}
 }
 function postScore(){
   const bananas=bananasNow(),level=levelNow(),k=gm;
@@ -835,13 +904,8 @@ function postScore(){
     if(bananas<=0||!canPost)return;
     if(mode==='api'){try{await apiPost(k,myName,bananas,level)}catch(e){if(e.status===400)canPost=false;else{lbErr=errText(e);keepPending(k,bananas,level);renderBoard()}}return}
     if(mode!=='claude'||!db||!uid)return;
-    const ref=db.doc(COL[k]+'/'+uid);
-    if(!mineLoaded[k]){try{const s=await ref.get();if(s.metadata.fromCache&&!s.exists)return;mine[k]=s.exists?clean(s.data()||{}):null;mineLoaded[k]=true}catch(e){return}}
-    const m=mine[k];
-    if(m&&m.bananas>=bananas&&m.name===myName)return;
-    const best=m&&m.bananas>=bananas?m:{bananas,level};
-    const doc={name:myName,bananas:best.bananas,level:best.level,at:Date.now()};
-    try{await ref.set(doc);mine[k]=clean(doc)}catch(e){if(e&&e.code==='invalid_argument')canPost=false;renderBoard()}
+    await claudeKeep(k,bananas,level);
+    if(k==='normal')await claudeKeep('week',bananas,level);
   });
   return writing;
 }
@@ -859,26 +923,36 @@ async function track(type,extra={}){
 }
 function renameRemote(){
   writing=writing.then(async()=>{
-    for(const k of BOARDS){
+    for(const k of POSTABLE){
       const m=mine[k];if(!canPost||!m||m.name===myName)continue;
       if(mode==='api'){try{await apiPost(k,myName,m.bananas,m.level)}catch(e){}continue}
       if(mode!=='claude'||!db||!uid)continue;
-      try{await db.doc(COL[k]+'/'+uid).update({name:myName});m.name=myName}catch(e){if(e&&e.code==='invalid_argument')canPost=false}
+      try{await db.doc(COL[k]+'/'+uid).update({name:myName});m.name=myName;if(k==='normal'&&mine.week){await db.doc(COL.week+'/'+uid).update({name:myName});mine.week.name=myName}}catch(e){if(e&&e.code==='invalid_argument')canPost=false}
     }
   });
 }
+const rankIn=k=>{const i=board[k].findIndex(r=>r.id===uid);return i>=0?i+1:0};
 function showRank(){
-  const rk=$('rk'),b=board[gm],m=mine[gm],pre=gm==='hc'?'Hardcore ':'';
-  if(dbState==='ok'&&m&&uid){const i=b.findIndex(r=>r.id===uid);rk.textContent=i>=0?pre+'leaderboard rank #'+(i+1)+' with '+m.bananas+' bananas':'Your '+pre.toLowerCase()+'best: '+m.bananas+' bananas'}
-  else if(dbState==='ok'&&b.length&&!canPost)rk.textContent=pre+'top score: '+b[0].bananas+' bananas by '+b[0].name;
-  else rk.textContent='';
+  const rk=$('rk');
+  if(dbState!=='ok'||!uid){rk.textContent='';return}
+  if(gm==='daily'){const r=rankIn('daily');rk.textContent=r?'Today’s rank #'+r+' of '+board.daily.length:''}
+  else if(gm==='hc'){const r=rankIn('hc');rk.textContent=r?'Hardcore rank #'+r:''}
+  else{const w=rankIn('week'),a=rankIn('normal');rk.textContent=[w?'This week #'+w:'',a?'All time #'+a:''].filter(Boolean).join(' · ')}
 }
+const weekStartMs=()=>Date.parse(jmWeek()+'T05:00:00Z');
+function localRows(v){
+  if(v==='hc')return store.get('hc.runs',[]);
+  if(v==='daily')return store.get('daily.'+jmDay()+'.runs',[]);
+  const r=store.get('runs',[]);return v==='week'?r.filter(x=>x.at>=weekStartMs()):r;
+}
+const TAB_IDS={daily:'tabD',week:'tabW',normal:'tabN',hc:'tabH'};
+const SUBS={daily:'Today’s daily challenge · new one at midnight',week:'Best runs this week · resets Monday',normal:'Best runs of all time',hc:'Hardcore · best runs of all time'};
 function renderBoard(){
   const list=$('list'),note=$('bnote');list.textContent='';
-  $('tabN').setAttribute('aria-pressed',view==='normal');$('tabH').setAttribute('aria-pressed',view==='hc');
-  const shared=dbState==='ok',rows=shared?board[view]:store.get(view==='hc'?'hc.runs':'runs',[]).map(clean);
-  $('bsub').textContent=(view==='hc'?'Hardcore: ':'')+(shared?'most bananas in a single run':'your best runs on this device');
-  if(!rows.length){const li=document.createElement('li');li.className='empty';li.style.display='block';li.textContent=dbState==='loading'?'Loading the leaderboard…':view==='hc'?'No hardcore scores yet. Brave enough?':'No scores yet. Be the first banana king!';list.append(li)}
+  for(const v of VIEWS)$(TAB_IDS[v]).setAttribute('aria-pressed',view===v);
+  const shared=dbState==='ok',rows=shared?board[view]:localRows(view).map(clean);
+  $('bsub').textContent=shared?SUBS[view]:SUBS[view].split(' · ')[0]+' · your runs on this device';
+  if(!rows.length){const li=document.createElement('li');li.className='empty';li.style.display='block';li.textContent=dbState==='loading'?'Loading the leaderboard…':view==='hc'?'No hardcore scores yet. Brave enough?':view==='daily'?'Nobody has played today’s challenge yet. Be first!':view==='week'?'No runs this week yet. This week is anyone’s!':'No scores yet. Be the first banana king!';list.append(li)}
   rows.slice(0,50).forEach((r,i)=>{
     const li=document.createElement('li');if(shared&&r.id===uid)li.className='me';
     const n=document.createElement('span');n.className='n';n.textContent=i+1;
@@ -887,17 +961,18 @@ function renderBoard(){
     const b=document.createElement('span');b.className='bn';b.innerHTML='<svg><use href="#nana"/></svg>';b.append(String(r.bananas));
     li.append(n,w,l,b);list.append(li);
   });
-  const waiting=BOARDS.some(k=>store.get('pending.'+k,null));
+  const waiting=POSTABLE.some(k=>store.get('pending.'+k,null));
   note.textContent=mode==='claude-off'?'The shared leaderboard isn’t available in this view. To compete with friends, play at 876lab.github.io/croc-river-swing-':dbState==='slow'?'The leaderboard is taking a while to load.':!shared?(mode==='local'&&!LB_API?'Scores are saved on this device.':'Can’t reach the leaderboard right now ('+(lbErr||'no connection')+'). '+(waiting?'Your best score is saved and will be sent automatically when you’re back online.':'Scores are saved on this device.')):waiting&&mode==='api'?'Sending your saved score…':!canPost?(mode==='api'?'Your score couldn’t be posted.':'You can view the board, but your access level can’t post scores. Ask the owner for Contributor access.'):'Your best run is posted automatically.';
 }
 // on the server, refresh the open leaderboard every 10 seconds so it stays live
 let boardTimer=null;
-function openBoard(){view=gm;if(mode==='api'){fetchBoard();clearInterval(boardTimer);boardTimer=setInterval(()=>{if($('board').hidden){clearInterval(boardTimer);boardTimer=null}else fetchBoard()},10000)}renderBoard();$('board').hidden=false;$('bClose').focus()}
+function openBoard(){view=gm==='daily'?'daily':gm==='hc'?'hc':'week';if(mode==='api'){fetchBoard();clearInterval(boardTimer);boardTimer=setInterval(()=>{if($('board').hidden){clearInterval(boardTimer);boardTimer=null}else fetchBoard()},10000)}renderBoard();$('board').hidden=false;$('bClose').focus()}
 let boardFrom='menu';
 
 // ---------- menu: name and start zone ----------
 function renderZones(){
-  const z=$('zones');z.textContent='';
+  const z=$('zones');z.textContent='';z.hidden=gm==='daily';
+  if(gm==='daily'){$('zl').textContent='Today: Zone '+(dailyZone()+1)+': '+ZONES[dailyZone()].n+' · your best today: '+bestN+(bestN===1?' banana':' bananas');return}
   ZONES.forEach((zz,i)=>{
     const b=document.createElement('button');b.type='button';
     const locked=i>unlocked;b.disabled=locked;b.setAttribute('aria-pressed',i===startZone);
@@ -910,10 +985,10 @@ function renderZones(){
   $('zl').textContent='Zone '+(startZone+1)+': '+zz.n+' · starts at level '+(startZone*10+1)+(startZone===unlocked&&unlocked>0?' · '+tries+(tries===1?' try':' tries')+' left':'');
 }
 function renderModes(){
-  $('mNormal').setAttribute('aria-pressed',gm==='normal');$('mHard').setAttribute('aria-pressed',gm==='hc');
-  $('ml').textContent=gm==='hc'?'Hardcore: fail your newest zone twice and you go back to Zone 1. Own leaderboard.':'Normal: fail your newest zone twice and you drop back one zone.';
+  $('mNormal').setAttribute('aria-pressed',gm==='normal');$('mHard').setAttribute('aria-pressed',gm==='hc');$('mDaily').setAttribute('aria-pressed',gm==='daily');
+  $('ml').textContent=gm==='hc'?'Hardcore: fail your newest zone twice and you go back to Zone 1. Own leaderboard.':gm==='daily'?'Daily challenge: the same jungle for everyone today. Play as often as you like; your best run today counts. New one at midnight.':'Normal: fail your newest zone twice and you drop back one zone.';
 }
-function setMode(m){if(gm===m)return;gm=m;store.set('mode',m);loadProgress();renderModes();renderZones()}
+function setMode(m){if(gm===m&&!(m==='daily'&&dailyKey!==jmDay()))return;gm=m;store.set('mode',m);loadProgress();renderModes();renderZones()}
 function saveName(){
   const v=$('nm').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,14);
   if(v&&v!==myName){myName=v;store.set('name',v);renameRemote()}
@@ -1245,6 +1320,38 @@ $('nm').addEventListener('change',saveName);$('nm').addEventListener('blur',save
 $('start').addEventListener('click',()=>{saveName();start()});
 $('again').addEventListener('click',start);
 $('oMenu').addEventListener('click',toMenu);
+// ---------- sharing and friend challenges ----------
+// A shared link carries the score to beat: #beat-432-Gilly, #beat-hc-120-Gilly, #beat-daily-20261208-57-Gilly
+const GAME_URL='https://876lab.github.io/croc-river-swing-/';
+let challenge=null;
+function readChallenge(){
+  const m=location.hash.match(/^#beat-(?:(hc)-|daily-(\d{8})-)?(\d{1,5})(?:-([A-Za-z0-9]{1,14}))?$/);
+  if(!m){challenge=null;$('chal').hidden=true;return}
+  const day=m[2]?m[2].slice(0,4)+'-'+m[2].slice(4,6)+'-'+m[2].slice(6):null;
+  challenge={mode:m[1]?'hc':day?'daily':'normal',day,n:+m[3],name:m[4]||'Your friend'};
+  if(gm!==challenge.mode&&['menu','over'].includes(state))setMode(challenge.mode);
+  const where=challenge.mode==='hc'?' in Hardcore':challenge.mode==='daily'?(day===jmDay()?' in today’s Daily':' in a past Daily'):'';
+  $('chT').textContent=challenge.name+' got '+challenge.n+(challenge.n===1?' banana':' bananas')+where+'.';
+  $('chS').textContent=challenge.mode==='daily'&&day!==jmDay()?'Can you beat it in today’s Daily?':'Can you beat it?';
+  $('chal').hidden=false;
+}
+function toast(msg,ms=2600){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)}
+function shareText(){
+  const m=medalFor(bananas),tag=gm==='hc'?' in Hardcore':gm==='daily'?' in today’s Daily Challenge':'';
+  return 'I got '+bananas+(bananas===1?' banana':' bananas')+(m?' and a '+m.n+' medal':'')+' on level '+level+' in Croc River Swing'+tag+'! Can you beat me?';
+}
+function shareLink(){
+  const nm=myName.replace(/[^A-Za-z0-9]/g,'').slice(0,14);
+  return GAME_URL+'#beat-'+(gm==='hc'?'hc-':gm==='daily'?'daily-'+dailyKey.replace(/-/g,'')+'-':'')+bananas+(nm?'-'+nm:'');
+}
+async function shareRun(){
+  const text=shareText(),url=shareLink();track('share');
+  try{if(navigator.share){await navigator.share({title:'Croc River Swing',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Copied! Paste it in WhatsApp or anywhere.');return}catch(e){}
+  toast(text+' '+url,9000); // last resort: show it so it can be selected and copied
+}
+$('share').addEventListener('click',shareRun);
+addEventListener('hashchange',readChallenge);
 let prev='play',stopped=false;
 // Web pages can't close themselves on phones, so Quit saves, stops everything and explains how to close.
 function quitGame(){
@@ -1261,7 +1368,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-9';
+const VERSION='2026.12.08-10';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -1282,8 +1389,8 @@ function toMenu(){
   showMenu();updToast();
 }
 $('pause').addEventListener('click',pause);
-$('mNormal').addEventListener('click',()=>setMode('normal'));$('mHard').addEventListener('click',()=>setMode('hc'));
-$('tabN').addEventListener('click',()=>{view='normal';renderBoard()});$('tabH').addEventListener('click',()=>{view='hc';renderBoard()});
+$('mNormal').addEventListener('click',()=>setMode('normal'));$('mHard').addEventListener('click',()=>setMode('hc'));$('mDaily').addEventListener('click',()=>setMode('daily'));
+for(const v of VIEWS)$(TAB_IDS[v]).addEventListener('click',()=>{view=v;renderBoard()});
 $('resume').addEventListener('click',resume);
 $('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();useTry();start()});
 $('pExit').addEventListener('click',()=>{if(recordRun())postScore();useTry();toMenu()});
@@ -1309,7 +1416,7 @@ function unlockAudio(){
 for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{passive:true});
 addEventListener('resize',resize);
 resize();reset();state='menu';$('ban').hidden=true;$('hud').hidden=true;renderZones();renderModes();renderBoard();
-requestAnimationFrame(loop);initDb();track('open');
+readChallenge();requestAnimationFrame(loop);initDb();track('open',challenge?{via:'challenge'}:{});
 }
 </script>
 </body>

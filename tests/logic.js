@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 let js = scripts[scripts.length - 1].trim();
 if (!js.endsWith('}')) throw new Error('Game script should be wrapped in { }');
-const BOOT = "requestAnimationFrame(loop);initDb();track('open');";
+const BOOT = "readChallenge();requestAnimationFrame(loop);initDb();track('open',challenge?{via:'challenge'}:{});";
 if (!js.includes(BOOT)) throw new Error('Boot line changed: update tests/logic.js');
 js = js.slice(0, -1).replace(BOOT, '');
 
@@ -21,6 +21,7 @@ const sandbox = {
   document: { getElementById: i => ids[i] || (ids[i] = mk()), createElement: () => mk(), addEventListener() {} },
   innerWidth: 390, innerHeight: 760, devicePixelRatio: 2, addEventListener() {}, matchMedia: () => ({ matches: false }),
   localStorage: { _: {}, getItem(k) { return this._[k] ?? null; }, setItem(k, v) { this._[k] = String(v); } },
+  location: { hash: '' },
   setTimeout: f => { timers.push(f); return 0; }, requestAnimationFrame: () => 0, performance: { now: () => 0 },
   crypto: require('crypto').webcrypto, console, Math, JSON, Date, Promise, Array, Object, String, Number, Proxy, Error, Map, Set, Buffer,
 };
@@ -86,6 +87,18 @@ startZone=2;start();level=30;setLevel(false);goal=1;swings=0;state='play';mon.on
 // hardcore: separate progress; two failures in the newest zone send you back to zone 1
 const normalBefore=unlocked;setMode('hc');unlocked=4;triesZone=4;tries=triesMax=2;saveTries();startZone=4;start();die();start();die();
 out.hc={unlocked,startZone,msg:document.getElementById('trl').textContent};setMode('normal');out.hcSeparate=unlocked===normalBefore;
+// Daily: same jungle for everyone today, whatever the screen size; never touches normal progress
+setMode('normal');const nUnlocked=unlocked,nTries=tries;
+setMode('daily');start();const lay1=JSON.stringify(vines.slice(0,8).map(v=>[Math.round(v.x),Math.round(v.L),+v.A.toFixed(3)]))+JSON.stringify(nanas.map(n=>Math.round(n.x)));
+const W0=W;W=900;LK=1.1;start();const lay2=JSON.stringify(vines.slice(0,8).map(v=>[Math.round(v.x),Math.round(v.L),+v.A.toFixed(3)]))+JSON.stringify(nanas.map(n=>Math.round(n.x)));W=W0;
+out.dailySame=lay1===lay2;out.dailyZone=level===dailyZone()*10+1;
+die();out.dailyAfter={state,best:bestN};setMode('normal');out.dailyLeftNormal=unlocked===nUnlocked&&tries===nTries;
+setMode('normal');start();const lay3=JSON.stringify(vines.slice(0,8).map(v=>[Math.round(v.x),Math.round(v.L),+v.A.toFixed(3)]));out.normalRandom=lay3!==lay1;
+// sharing: the link carries the score to beat
+bananas=57;level=6;myName='Gilly J';out.link=shareLink();setMode('hc');out.linkHc=shareLink();setMode('normal');
+// opening a challenge link switches to that mode and shows the banner
+state='menu';location.hash='#beat-hc-120-Kemar';readChallenge();out.chal={mode:gm,n:challenge&&challenge.n,name:challenge&&challenge.name,text:document.getElementById('chT').textContent};
+location.hash='';readChallenge();setMode('normal');
 out.runs=runs.length;out.bestN=bestN;
 __out(out);
 `;
@@ -121,6 +134,12 @@ check(result.tryZone1.unlocked === 2 && result.tryZone1.tries === 2, 'failing an
 check(result.cleanBonus.unlocked === 3 && result.cleanBonus.tries === 3, 'clearing a zone without failing gives 3 tries in the next');
 check(result.hc.unlocked === 0 && result.hc.startZone === 0 && /Back to Zone 1/.test(result.hc.msg), 'hardcore sends you back to zone 1 (' + JSON.stringify(result.hc) + ')');
 check(result.hcSeparate, 'hardcore progress does not touch normal progress');
+check(result.dailySame, 'the daily jungle is the same on every screen size');
+check(result.dailyZone, 'the daily starts in today’s jungle');
+check(result.dailyLeftNormal, 'playing the daily never changes normal progress or tries');
+check(result.normalRandom, 'normal mode still gets a fresh random jungle');
+check(/#beat-57-GillyJ$/.test(result.link) && /#beat-hc-57-GillyJ$/.test(result.linkHc), 'share links carry the score and name (' + result.link + ')');
+check(result.chal.mode === 'hc' && result.chal.n === 120 && result.chal.name === 'Kemar' && /Kemar got 120 bananas in Hardcore/.test(result.chal.text), 'a challenge link opens the right mode with a banner (' + JSON.stringify(result.chal) + ')');
 check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
 
 const bad = checks.filter(c => !c[0]).length;

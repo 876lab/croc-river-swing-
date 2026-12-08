@@ -35,21 +35,30 @@ const post = (body, raw) => fetch(B + '/scores', { method: 'POST', headers: { 'C
   const nb = await (await fetch(B + '/scores')).json();
   check(hc.scores.length === 1 && hc.scores[0].bananas === 77, 'hardcore has its own board');
   check(nb.scores.every(x => x.bananas !== 77), 'hardcore scores stay off the normal board');
+  // daily and weekly boards
+  const today = (await (await fetch(B + '/health')).json()).today;
+  check((await post({ board: 'daily', day: '2001-01-01', player: a, name: 'Kemar J', bananas: 5, level: 1 })).status === 400, 'daily scores for another day are refused');
+  const dr = await (await post({ board: 'daily', day: today, player: a, name: 'Kemar J', bananas: 33, level: 3 })).json();
+  check(dr.rank === 1 && dr.day === today, 'daily score posts for today');
+  const dl = await (await fetch(B + '/scores?board=daily')).json();
+  check(dl.scores.length === 1 && dl.scores[0].bananas === 33 && dl.day === today, 'daily board lists today');
+  const wk = await (await fetch(B + '/scores?board=week')).json();
+  check(wk.scores.length === 1 && wk.scores[0].bananas === 120, 'weekly board fills from normal posts, and deleting a score clears it there too (' + JSON.stringify(wk.scores.map(x => x.bananas)) + ')');
   // anonymous play counting
   const ev = (device, type, extra) => fetch(B + '/event', { method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: ORIGIN }, body: JSON.stringify({ device, type, ...extra }) });
   const d1 = 'd'.repeat(20), d2 = 'e'.repeat(20);
   check((await ev(d1, 'open')).status === 204, 'play events are accepted');
-  await ev(d1, 'run'); await ev(d1, 'end', { level: 12 }); await ev(d2, 'open'); await ev(d2, 'run', { mode: 'hc' }); await ev(d1, 'run');
+  await ev(d1, 'run'); await ev(d1, 'end', { level: 12 }); await ev(d1, 'share'); await ev(d2, 'open', { via: 'challenge' }); await ev(d2, 'run', { mode: 'daily' }); await ev(d2, 'open'); await ev(d2, 'run', { mode: 'hc' }); await ev(d1, 'run');
   check((await ev('short', 'open')).status === 400, 'bad events are refused');
   check((await fetch(B + '/stats?key=wrong')).status === 401, 'stats page needs the key');
   const st = await (await fetch(B + '/stats?key=test-stats&format=json')).json();
-  check(st.today.players === 2 && st.today.new === 2 && st.today.runs === 3 && st.allTime.players === 2, 'stats count players and runs (' + JSON.stringify(st.today) + ')');
+  check(st.today.players === 2 && st.today.new === 2 && st.today.runs === 4 && st.allTime.players === 2 && st.today.shares === 1 && st.today.challengeOpens === 1 && st.today.dailyRuns === 1, 'stats count players and runs (' + JSON.stringify(st.today) + ')');
   check(st.endsByZone[1] === 1, 'stats record where runs end');
   const page = await (await fetch(B + '/stats?key=test-stats')).text();
   check(/players today/.test(page), 'stats page renders');
   await new Promise(r => setTimeout(r, 500));
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'scores.json'), 'utf8'));
-  check(Object.keys(saved.players).length === 1 && Object.keys(saved.hc).length === 1, 'both boards are saved to disk');
+  check(Object.keys(saved.players).length === 1 && Object.keys(saved.hc).length === 1 && Object.keys(saved.daily).length === 1 && Object.keys(saved.week).length === 1, 'all boards are saved to disk');
   await new Promise(r => setTimeout(r, 2200));
   check(fs.existsSync(path.join(dir, 'stats.json')), 'stats are saved to disk');
 })().catch(e => check(false, String(e))).finally(() => {

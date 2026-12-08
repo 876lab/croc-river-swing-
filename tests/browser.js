@@ -28,8 +28,14 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
     check(/back to Zone 1/.test(await pg.innerText('#ml')), 'hardcore mode explains its rule');
     await pg.screenshot({ path: path.join(OUT, `menu-hardcore-${theme}.png`) });
     await pg.click('#mNormal'); await pg.waitForTimeout(100);
+    await pg.click('#mDaily'); await pg.waitForTimeout(150);
+    check(/Today: Zone/.test(await pg.innerText('#zl')), 'daily mode shows today’s jungle');
+    await pg.screenshot({ path: path.join(OUT, `menu-daily-${theme}.png`) });
+    await pg.click('#mNormal'); await pg.waitForTimeout(100);
     await pg.click('#toBoard'); await pg.waitForTimeout(300);
     check(await pg.isVisible('#board'), 'leaderboard opens');
+    for (const tb of ['#tabD', '#tabW', '#tabN']) { await pg.click(tb); await pg.waitForTimeout(60); }
+    check(/all time/i.test(await pg.innerText('#bsub')), 'leaderboard has Today, This week and All time tabs');
     await pg.click('#tabH'); await pg.waitForTimeout(100);
     check(/Hardcore/.test(await pg.innerText('#bsub')), 'leaderboard has a Hardcore tab');
     await pg.click('#tabN');
@@ -53,6 +59,8 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
     for (let i = 0; i < 40 && !(await pg.isVisible('#over')); i++) { await pg.mouse.click(200, 420); await pg.waitForTimeout(450); }
     await pg.waitForTimeout(1500);
     check(await pg.isVisible('#over'), 'a run reaches the results screen');
+    await pg.click('#share'); await pg.waitForTimeout(400);
+    check(await pg.isVisible('#toast'), 'Share score gives feedback (copied, or the text to copy)');
     await pg.screenshot({ path: path.join(OUT, `over-${theme}.png`) });
     check(errors.length === 0, 'no page errors (' + errors.join(' | ') + ')');
     await ctx.close();
