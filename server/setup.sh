@@ -85,7 +85,7 @@ fi
 echo "Address: https://$DOMAIN"
 
 say "Setting up HTTPS"
-web_proc="$(ss -ltnpH '( sport = :80 or sport = :443 )' 2>/dev/null | grep -o 'users:(("[^"]*' | sed 's/users:(("//' | sort -u | tr '\n' ' ')"
+web_proc="$( { ss -ltnpH '( sport = :80 or sport = :443 )' 2>/dev/null | grep -o 'users:(("[^"]*' | sed 's/users:(("//' | sort -u | tr '\n' ' '; } || true )"
 if [ -n "$web_proc" ] && ! echo "$web_proc" | grep -q caddy; then
   cat <<EOF
 
