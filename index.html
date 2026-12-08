@@ -806,7 +806,9 @@ function renderBoard(){
   });
   note.textContent=dbState==='slow'?'The leaderboard is taking a while to load.':!shared?(mode==='local'&&!LB_API?'Scores are saved on this device.':'Can’t reach the leaderboard right now. Scores are saved on this device.'):!canPost?(mode==='api'?'Your score couldn’t be posted.':'You can view the board, but your access level can’t post scores. Ask the owner for Contributor access.'):'Your best run is posted automatically.';
 }
-function openBoard(){view=gm;if(mode==='api')fetchBoard();renderBoard();$('board').hidden=false;$('bClose').focus()}
+// on the server, refresh the open leaderboard every 10 seconds so it stays live
+let boardTimer=null;
+function openBoard(){view=gm;if(mode==='api'){fetchBoard();clearInterval(boardTimer);boardTimer=setInterval(()=>{if($('board').hidden){clearInterval(boardTimer);boardTimer=null}else fetchBoard()},10000)}renderBoard();$('board').hidden=false;$('bClose').focus()}
 let boardFrom='menu';
 
 // ---------- menu: name and start zone ----------
@@ -1174,7 +1176,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-2';
+const VERSION='2026.12.08-3';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
