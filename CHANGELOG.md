@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+- Scores that can't be sent (no connection at game over) are kept and sent automatically on the next chance: when the leaderboard opens or refreshes, or when you come back to the game. The message now says why the leaderboard couldn't be reached.
+- Inside Claude without the shared database, the game no longer tries the outside server (Claude blocks it), and it points players to the GitHub link.
+
 - Fixed: when time ran out at the moment Mango grabbed a vine, he hung there forever, so the results screen never came and the score wasn't posted. Time up now always ends the run.
 - Sound on iPhone/iPad: the game asks iOS to play like media (so the silent switch doesn't mute it) and unlocks audio on the first tap.
 

@@ -738,6 +738,7 @@ async function initDb(){
         if(uid)for(const k of BOARDS){const s=await db.doc(COL[k]+'/'+uid).get();mine[k]=s.exists?clean(s.data()||{}):null;mineLoaded[k]=!s.metadata.fromCache||!!mine[k]}
         return;
       }
+      if(window.top!==window){mode='claude-off';dbState='off';return renderBoard()}
     }
     if(LB_API){mode='api';uid=store.get('pubId',null);return fetchBoard()}
     dbState='off';renderBoard();
@@ -748,15 +749,31 @@ async function api(path,opt){
   try{const r=await fetch(LB_API+path,{...opt,signal:ctl.signal});const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error||r.status),{status:r.status});return j}
   finally{clearTimeout(tm)}
 }
+let lbErr='';
+const errText=e=>e&&e.name==='AbortError'?'it took too long to answer':e&&e.status?'it answered with error '+e.status:'no connection';
+// a best score that couldn't be sent (offline at game over) waits here and is sent on the next chance
+function keepPending(k,bn,lv){const p=store.get('pending.'+k,null);if(!p||bn>p.bananas)store.set('pending.'+k,{bananas:bn,level:lv})}
+async function flushPending(){
+  for(const k of BOARDS){
+    const p=store.get('pending.'+k,null);if(!p)continue;
+    try{
+      const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,player:token,name:myName,bananas:p.bananas,level:p.level})});
+      uid=j.best.id;store.set('pubId',uid);mine[k]=clean(j.best);store.set('pending.'+k,null);
+    }catch(e){if(e.status===400)store.set('pending.'+k,null);else{lbErr=errText(e);return}}
+  }
+}
+let fetching=false;
 async function fetchBoard(){
+  if(fetching)return;fetching=true;
+  await flushPending();
   for(const k of BOARDS){
     try{
       const j=await api('/scores?limit=50&board='+k);
-      board[k]=(j.scores||[]).map(r=>({id:String(r.id),...clean(r)}));dbState='ok';
+      board[k]=(j.scores||[]).map(r=>({id:String(r.id),...clean(r)}));dbState='ok';lbErr='';
       if(uid){const m=board[k].find(r=>r.id===uid);if(m)mine[k]=m}
-    }catch(e){if(!board[k].length&&dbState!=='ok')dbState='off'}
+    }catch(e){lbErr=errText(e);if(!board[k].length&&dbState!=='ok')dbState='off'}
   }
-  renderBoard();showRank();
+  fetching=false;renderBoard();showRank();
 }
 async function apiPost(k,name,bananasN,lv){
   const j=await api('/scores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({board:k,player:token,name,bananas:bananasN,level:lv})});
@@ -766,7 +783,7 @@ function postScore(){
   const bananas=bananasNow(),level=levelNow(),k=gm;
   writing=writing.then(async()=>{
     if(bananas<=0||!canPost)return;
-    if(mode==='api'){try{await apiPost(k,myName,bananas,level)}catch(e){if(e.status===400)canPost=false}return}
+    if(mode==='api'){try{await apiPost(k,myName,bananas,level)}catch(e){if(e.status===400)canPost=false;else{lbErr=errText(e);keepPending(k,bananas,level);renderBoard()}}return}
     if(mode!=='claude'||!db||!uid)return;
     const ref=db.doc(COL[k]+'/'+uid);
     if(!mineLoaded[k]){try{const s=await ref.get();if(s.metadata.fromCache&&!s.exists)return;mine[k]=s.exists?clean(s.data()||{}):null;mineLoaded[k]=true}catch(e){return}}
@@ -809,7 +826,8 @@ function renderBoard(){
     const b=document.createElement('span');b.className='bn';b.innerHTML='<svg><use href="#nana"/></svg>';b.append(String(r.bananas));
     li.append(n,w,l,b);list.append(li);
   });
-  note.textContent=dbState==='slow'?'The leaderboard is taking a while to load.':!shared?(mode==='local'&&!LB_API?'Scores are saved on this device.':'Can’t reach the leaderboard right now. Scores are saved on this device.'):!canPost?(mode==='api'?'Your score couldn’t be posted.':'You can view the board, but your access level can’t post scores. Ask the owner for Contributor access.'):'Your best run is posted automatically.';
+  const waiting=BOARDS.some(k=>store.get('pending.'+k,null));
+  note.textContent=mode==='claude-off'?'The shared leaderboard isn’t available in this view. To compete with friends, play at 876lab.github.io/croc-river-swing-':dbState==='slow'?'The leaderboard is taking a while to load.':!shared?(mode==='local'&&!LB_API?'Scores are saved on this device.':'Can’t reach the leaderboard right now ('+(lbErr||'no connection')+'). '+(waiting?'Your best score is saved and will be sent automatically when you’re back online.':'Scores are saved on this device.')):waiting&&mode==='api'?'Sending your saved score…':!canPost?(mode==='api'?'Your score couldn’t be posted.':'You can view the board, but your access level can’t post scores. Ask the owner for Contributor access.'):'Your best run is posted automatically.';
 }
 // on the server, refresh the open leaderboard every 10 seconds so it stays live
 let boardTimer=null;
@@ -1181,7 +1199,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-5';
+const VERSION='2026.12.08-6';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -1207,7 +1225,7 @@ $('tabN').addEventListener('click',()=>{view='normal';renderBoard()});$('tabH').
 $('resume').addEventListener('click',resume);
 $('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();useTry();start()});
 $('pExit').addEventListener('click',()=>{if(recordRun())postScore();useTry();toMenu()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();try{ac&&ac.suspend()}catch(e){}}else{checkUpdate();if(ac&&state!=='paused'&&state!=='quit')try{ac.resume()}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();try{ac&&ac.suspend()}catch(e){}}else{checkUpdate();if(mode==='api')fetchBoard();if(ac&&state!=='paused'&&state!=='quit')try{ac.resume()}catch(e){}}});
 checkUpdate();
 function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on';for(const id of ['mus1','mus2'])$(id).textContent=musicOn?'Music on':'Music off'}
 muteLbl();
