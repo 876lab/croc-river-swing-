@@ -65,6 +65,17 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [x] **Monkey skins (done 2026-12-08: 10 skins):** cosmetic monkeys unlocked with lifetime bananas. This lays the groundwork for future optional paid cosmetics.
 - [ ] **Haptics:** `navigator.vibrate` on catch and chomp where supported, with an off switch.
 
+### Fair play: remove cheaters, make cheating and bots hard (owner request 2026-12-08, after the skins work)
+
+Be honest in summaries: a game that runs in the browser can never be made cheat-proof, so the goal is to make cheating slow and costly, catch the obvious cases, and make removal one tap. Each step below is its own run. Steps that change `server/` need the owner to re-run the installer.
+
+- [ ] **One-tap removal for the owner:** a private admin page on the server (`/admin?key=ADMIN_TOKEN`, phone-friendly) listing every board with Delete and Ban buttons. Banned players (by leaderboard id and device id) can't post again. Show a "flagged" marker on suspicious scores (next item).
+- [ ] **Plausibility checks on the server:** reject or flag scores that can't happen, such as more bananas than the levels reached allow, a run that ended faster than the levels could be cleared, too many runs per minute from one device or IP, or sudden huge jumps. Keep thresholds generous so real players are never blocked; prefer "flag for the owner" over "reject".
+- [ ] **Run tickets:** at run start the game asks the server for a signed ticket (run id, start time, seed). A score is only accepted with a valid, unused ticket and a believable duration. This stops faking a score with a single web request.
+- [ ] **Replay verification (strongest):** the game records the moments the player taps (and the seed). On submit, the server re-plays the run with the same physics (move the physics into a shared module with a fixed time step, so the browser and Node give identical results) and only accepts the score it computes itself. Show a small "verified" tick; the weekly and daily boards could accept verified runs only.
+- [ ] **Harder for bots and AI:** a bot can read the vines' motion and compute the perfect release, so (a) add small unpredictable variation that humans don't notice but breaks pre-computed timing (tiny random swing-speed drift, gusts, banana positions decided late), seeded by the server ticket so replays still verify; (b) server-side checks for inhuman play, such as near-identical reaction times across hundreds of swings, perfect rates far above the best humans, or no idle time ever. Flag these for the owner rather than auto-banning.
+- [ ] **Research first:** before building, look up how browser games (for example on CrazyGames or Poki, and open-source leaderboard projects) handle cheating, and record what works and what's overkill in RESEARCH.md.
+
 ### Stage 2: money (waiting for owner; research and keep RESEARCH.md current, but don't build)
 
 - [ ] **Waiting for owner: "Watch an ad, get your try back."** When a player loses a try in their newest zone, offer one opt-in rewarded ad to win it back, at most once per zone attempt. It's never forced, the game stays fully playable without it, and no button shows when no ad is available. Build it behind a small ad adapter so the network can change, and keep the Claude artifact version ad-free (it can't load outside scripts).
