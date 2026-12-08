@@ -85,6 +85,16 @@ Be honest in summaries: a game that runs in the browser can never be made cheat-
 - [ ] **Waiting for owner: local sponsors.** A `SPONSORS` list in index.html (empty by default, so nothing shows). For each sponsor: name, logo file in `sponsors/`, link, message, and where it shows. A labelled "Sponsored" card on the results screen and an optional "presented by" line on a zone banner, capped at once per run. Plus a README section on adding a sponsor, and a test that nothing shows when the list is empty.
 - [ ] **Waiting for owner: "Supporter pack"** (no ads plus exclusive skins). Research payment options that work from Jamaica.
 
+- [ ] **Owner set up Ko-fi tips (2026-12-08):** "Buy Mango a banana" at $3, PayPal connected. Next: get the page link from the owner and add a quiet "Support Mango 🍌" button to the menu and results screen (never a popup, never during play). On Ko-fi, check the owner opted out of "Contributor" status, which charges 5% even on one-time tips.
+
+### Stage 3: Mango art, shop and plush (owner request 2026-12-08; waiting for owner, money rules apply)
+
+- [ ] **Mango art pack for the Ko-fi gallery.** Render high-resolution Mango images straight from the game's own drawing code (`paintMonkey`), in every skin and pose (swinging, flying, celebrating, with King Snapjaw), plus phone wallpapers. Mango is our own character, so these are ours to use and sell. Save them in `art/` and deliver as PNGs.
+- [ ] **Sell digital graphics: start in the Ko-fi Shop, no new website needed.** Ko-fi Shop sells digital downloads with automatic delivery for a 5% fee on the free plan (Gold, $12 a month, removes it). Products: wallpaper packs, sticker packs (WhatsApp sticker set), printable colouring pages, a "Mango and King Snapjaw" poster. Add a "Shop" link in the game next to the support button.
+- [ ] **Later, our own shop site.** Only if Ko-fi sales justify it: a simple shop page on GitHub Pages (same style as the game) that links to each Ko-fi product, or a custom domain shared with the AdSense plan.
+- [ ] **NFTs: owner decision, research first.** Claude can't mint them: minting needs the owner's own crypto wallet and payment of network fees, and is a money decision. Before deciding, research in RESEARCH.md: current demand for game-character NFTs, the cheapest low-fee chains, marketplaces that accept Jamaica-based sellers, tax, and how players feel about NFTs in games (many dislike them). Plain art downloads on Ko-fi are the simpler first step and earn from the same art.
+- [ ] **Mango plush (teddy).** Don't pay for stock up front: use a pre-order campaign so it's only made if enough people buy. Options: Makeship (crowdfunded plush campaigns, they help design it) or Fourthwall (300-unit minimum per design, sample about $150–200, pre-orders up to 3 weeks). Before applying: a plush reference sheet of Mango (front, side, back, colours) drawn from the game art, and a player count large enough to sell about 300. Use the stats page to judge when the audience is big enough.
+
 ## Notes from runs
 
 - 2026-12-08: Added daily missions, 16 awards and 10 monkey skins with the owner. Stage 1 left: haptics. Good next ideas: seasonal skins (Christmas, Independence Day), a mission streak, more awards for Hardcore and Daily.
