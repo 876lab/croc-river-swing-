@@ -27,17 +27,31 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 7. **Look and feel.** Mobile-first at 390 px, one-tap play, the jungle look, 44 px tap targets, and plain English. Keep the Claude version working: no external scripts, and fetch only the game's own files.
 8. **One focused improvement per run.** Never remove a feature, never change repository settings or hosting, never delete branches.
 
+## Plan (owner, 2026-12-08)
+
+1. **Now: players and a live leaderboard.** Get the DigitalOcean leaderboard running, get friends playing, and make the game easy to share. All backlog work goes toward this first.
+2. **Later: money.** Start once the leaderboard is live and there's a steady group of players. The owner decides when. Don't build any of the "Stage 2" items until he says go.
+
 ## Backlog
 
-- [ ] **Owner request, waiting for owner:** set `LB_API` in index.html to the address `server/setup.sh` prints, once the owner sends it. Then check the GitHub version posts and reads scores.
-- [ ] **Sponsor slot (owner-filled):** a `SPONSORS` list in index.html (empty by default, so nothing shows). For each sponsor: name, logo file in `sponsors/`, link, message, and the zones or screens it appears on. Show it as a labelled card on the results screen and as an optional "presented by" line on a zone banner, capped at once per run. Add a short README section on how the owner adds a sponsor, plus a test that nothing shows when the list is empty.
-- [ ] **Share your run:** a "Share" button on the results screen. Use the Web Share API where it's available (GitHub Pages on phones), otherwise copy the text "I got N bananas on level L in Croc River Swing! <link>". Never claim it was sent.
+### Stage 1: players and leaderboard (build these first, in order)
+
+- [ ] **Owner request, waiting for owner:** set `LB_API` in index.html to the address `server/setup.sh` prints, once the owner sends it. Then check that the GitHub version posts and reads scores on both boards (Normal and Hardcore) and that the open board refreshes every 10 seconds.
+- [ ] **Share your run:** a "Share" button on the results screen. Use the Web Share API where it's available (GitHub Pages on phones), otherwise copy the text "I got N bananas on level L in Croc River Swing! https://876lab.github.io/croc-river-swing-/". Never claim it was sent. Include the medal and mode ("Hardcore") when relevant.
+- [ ] **Challenge a friend:** a "Beat my score" link (`#beat-<bananas>`, a plain hash per the page rules) that opens the game with a banner such as "Your friend got 85 bananas. Can you beat it?". The result screen says whether you beat it.
 - [ ] **Daily challenge:** a seeded vine layout that's the same for everyone each day, with its own daily best saved on the device. A daily leaderboard would need a server change (rule 4).
 - [ ] **Missions and achievements:** 10–15 goals, such as "3 perfects in a row", "grab a golden banana" or "clear a zone without dropping". Show progress on the menu and reward with cosmetic unlocks.
-- [ ] **Monkey skins:** cosmetic monkeys unlocked with lifetime bananas. This lays the groundwork for future optional paid cosmetics (owner's decision).
+- [ ] **Monkey skins:** cosmetic monkeys unlocked with lifetime bananas. This lays the groundwork for future optional paid cosmetics.
 - [ ] **Haptics:** `navigator.vibrate` on catch and chomp where supported, with an off switch.
-- [ ] **Waiting for owner:** rewarded "second chance" (one revive per run after a short sponsor message or video). Research networks, payouts and rules for kids' games, and recommend in RESEARCH.md.
-- [ ] **Waiting for owner:** "Supporter pack" (no ads plus exclusive skins). Research payment options that work from Jamaica.
+
+### Stage 2: money (waiting for owner; research and keep RESEARCH.md current, but don't build)
+
+- [ ] **Waiting for owner: "Watch an ad, get your try back."** When a player loses a try in their newest zone, offer one opt-in rewarded ad to win it back, at most once per zone attempt. It's never forced, the game stays fully playable without it, and no button shows when no ad is available. Build it behind a small ad adapter so the network can change, and keep the Claude artifact version ad-free (it can't load outside scripts).
+- [ ] **Waiting for owner: publish on CrazyGames first.** Their SDK provides rewarded and midgame ads with a revenue share (€100 minimum payout, monthly, PayPal or wire via Tipalti). Only their SDK's ads are allowed there. The owner creates the developer account. Then integrate the SDK (loading, gameplay start/stop, rewarded ads) in a CrazyGames build, so the GitHub version stays ad-free unless the owner decides otherwise.
+- [ ] **Waiting for owner: Poki (optional).** Curated: 50/50 on Poki traffic, 100% on traffic we bring. They prefer web-exclusive deals, so weigh that against CrazyGames before applying.
+- [ ] **Waiting for owner: Google AdSense H5 Games Ads on our own site.** This needs a custom domain (about US$10–15 a year; GitHub Pages supports custom domains), an AdSense account (18+), approval for the H5 Games Ads beta, a privacy policy and consent handling.
+- [ ] **Waiting for owner: local sponsors.** A `SPONSORS` list in index.html (empty by default, so nothing shows). For each sponsor: name, logo file in `sponsors/`, link, message, and where it shows. A labelled "Sponsored" card on the results screen and an optional "presented by" line on a zone banner, capped at once per run. Plus a README section on adding a sponsor, and a test that nothing shows when the list is empty.
+- [ ] **Waiting for owner: "Supporter pack"** (no ads plus exclusive skins). Research payment options that work from Jamaica.
 
 ## Notes from runs
 
