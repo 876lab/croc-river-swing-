@@ -406,6 +406,8 @@ function hud(){
 let sfxOut=null,musOut=null,noiseBuf=null,musicOn=store.get('music',true);
 function audio(){
   if(ac)return ac;
+  // iPhone/iPad: play like media so the silent switch doesn't mute the game
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{
     ac=new (window.AudioContext||window.webkitAudioContext)();
     sfxOut=ac.createGain();sfxOut.gain.value=muted?0:1;sfxOut.connect(ac.destination);
@@ -537,8 +539,10 @@ function eaten(kind){
 function update(dt){
   t+=dt;stepVines(dt);
   if(banT>0){banT-=dt;if(banT<=0)$('ban').hidden=true}
+  if(state==='play'){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;timeUp()}}
   const playing=state==='play';
-  if(playing){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;timeUp()}}
+  // once time is up Mango always lets go, so the run can't get stuck hanging on a vine
+  if(state==='timeup'&&mon.on>=0&&!mon.gone){mon.from=mon.on;mon.on=-1;mon.vx=0;mon.vy=Math.max(mon.vy,0);mon.spin=3}
   if(mon.on>=0&&!mon.gone){
     const v=vines[mon.on];
     let target=v.L*.9;
@@ -655,6 +659,7 @@ function timeUp(){
   state='timeup';reason='time';$('time').classList.remove('low');
   addFloat("Time's up!",mon.x,mon.y-60,'#ff6b4a');SFX.timeup();
   if(mon.on>=0){mon.from=mon.on;mon.on=-1;mon.vx=0;mon.vy=-120;mon.spin=3}
+  setTimeout(()=>{if(state==='timeup'&&!mon.gone)eaten('fall')},4000); // safety net
 }
 function win(){
   state='won';reason='win';boss=null;SFX.win();
@@ -1176,7 +1181,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-4';
+const VERSION='2026.12.08-5';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -1211,8 +1216,17 @@ $('oBoard').addEventListener('click',()=>{boardFrom='over';$('over').hidden=true
 $('bClose').addEventListener('click',()=>{$('board').hidden=true;$(boardFrom).hidden=false});
 for(const id of ['mute','mute2'])$(id).addEventListener('click',()=>{audio();setMuted(!muted);muteLbl();store.set('mute',muted)});
 for(const id of ['mus1','mus2'])$(id).addEventListener('click',()=>{musicOn=!musicOn;store.set('music',musicOn);muteLbl();if(musicOn){audio();try{ac.resume()}catch(e){}music.start()}else music.stop()});
-// browsers only allow sound after a tap: wake the audio on the first one
-addEventListener('pointerdown',()=>{if(audio()){if(ac.state==='suspended'&&state!=='paused'&&state!=='quit')ac.resume();music.start()}},{once:true});
+// Browsers only allow sound after a tap. iOS counts touchend and click (not pointerdown),
+// and needs a sound started inside that tap: play one silent sample to unlock it.
+function unlockAudio(){
+  if(!audio()||state==='paused'||state==='quit')return;
+  try{
+    if(ac.state!=='running')ac.resume();
+    if(!unlockAudio.done){const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);unlockAudio.done=true}
+  }catch(e){}
+  music.start();
+}
+for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{passive:true});
 addEventListener('resize',resize);
 resize();reset();state='menu';$('ban').hidden=true;$('hud').hidden=true;renderZones();renderModes();renderBoard();
 requestAnimationFrame(loop);initDb();

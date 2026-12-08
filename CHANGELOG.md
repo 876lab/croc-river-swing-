@@ -2,6 +2,9 @@
 
 ## 2026-12-08
 
+- Fixed: when time ran out at the moment Mango grabbed a vine, he hung there forever, so the results screen never came and the score wasn't posted. Time up now always ends the run.
+- Sound on iPhone/iPad: the game asks iOS to play like media (so the silent switch doesn't mute it) and unlocks audio on the first tap.
+
 - The live leaderboard is on: the GitHub version posts scores to the DigitalOcean server (https://157-245-98-232.sslip.io), with Normal and Hardcore boards refreshing every 10 seconds while open.
 - Setup fix: setup.sh no longer quits silently when nothing else uses ports 80/443. Added server/install.sh, a one-line installer that can be typed without spaces.
 
