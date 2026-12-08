@@ -46,7 +46,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .bar{width:120px;height:8px;border-radius:9px;background:var(--pill);margin:6px auto 0;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--mango);border-radius:9px;transition:width .25s}
 .lab{font-size:13px;font-weight:800;opacity:.9;margin-top:3px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-.mute{pointer-events:auto;min-width:44px;height:44px;padding:0 12px;border-radius:999px;border:0;background:var(--pill);color:var(--ink);font:800 13px Nunito,sans-serif;cursor:pointer}
+.mute{pointer-events:auto;min-width:44px;height:44px;padding:0 12px;display:grid;place-items:center;border-radius:999px;border:0;background:var(--pill);color:var(--ink);font:800 13px Nunito,sans-serif;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-offset:3px}
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,7 +65,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="lab">swings to next level</div>
   </div>
   <div class="col r">
-    <button class="mute" id="mute" aria-label="Toggle sound">Sound</button>
+    <button class="mute" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg></button>
     <div class="pill"><svg><use href="#nana"/></svg><span id="nb">0</span></div>
   </div>
 </div>
@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="zones" id="zones" role="group" aria-label="Start zone"></div>
     <div class="zl" id="zl">Zone 1: Sunrise Grove</div>
     <button class="btn" id="start">Start swinging</button>
-    <div class="row"><button class="ghost" id="toBoard">Leaderboard</button></div>
+    <div class="row"><button class="ghost" id="toBoard">Leaderboard</button><button class="ghost" id="mute2">Sound on</button></div>
   </div>
 </div>
 
@@ -132,6 +132,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .new{display:inline-block;background:#ff6b4a;color:#fff;font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;margin-top:4px}
 .new[hidden]{display:none}
 </style>
+<div class="ov" id="paused" hidden>
+  <div class="card">
+    <h1>Paused</h1>
+    <p class="sub" id="pInfo">Level 1 · 0 bananas</p>
+    <button class="btn" id="resume">Resume</button>
+    <div class="row"><button class="ghost" id="pRestart">Restart run</button><button class="ghost" id="pExit">Exit to menu</button></div>
+    <div class="row"><button class="ghost" id="mute">Sound on</button></div>
+  </div>
+</div>
 <div class="ov" id="over" hidden>
   <div class="card">
     <h2 id="oT">Chomp!</h2>
@@ -143,7 +152,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="nudge" id="nudge"></div>
     <div class="rank" id="rk"></div>
     <div class="row"><button class="btn" id="again">Swing again</button></div>
-    <div class="row"><button class="ghost" id="oBoard">Leaderboard</button><button class="ghost" id="oMenu">Change zone</button></div>
+    <div class="row"><button class="ghost" id="oBoard">Leaderboard</button><button class="ghost" id="oMenu">Main menu</button></div>
   </div>
 </div>
 
@@ -244,7 +253,7 @@ const store={get(k,d){try{const v=localStorage.getItem('crocSwing.'+k);return v=
 let bestN=store.get('bestBananas',0),bestL=store.get('bestLevel',1),unlocked=store.get('zone',0),runs=store.get('runs',[]);
 muted=store.get('mute',false);startZone=Math.min(store.get('startZone',0),unlocked);
 let myName=store.get('name','')||('Monkey '+Math.floor(rnd(100,999)));store.set('name',myName);
-$('nm').value=myName;$('mute').textContent=muted?'Muted':'Sound';
+$('nm').value=myName;
 const hash=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
 const riverY=()=>H-70;
 const ang=v=>v.A*Math.sin(v.ph);
@@ -407,12 +416,16 @@ function drawMedal(m){
   if(!m){el.innerHTML='<circle cx="50" cy="50" r="38" fill="rgba(0,0,0,.25)" stroke="rgba(255,248,230,.35)" stroke-width="4" stroke-dasharray="6 6"/><use href="#nana" x="28" y="28" width="44" height="44" opacity=".55"/>';return}
   el.innerHTML='<path d="M30 4l10 26h20l10-26z" fill="#c8361e"/><path d="M40 4l10 26 10-26z" fill="#ff6b4a"/><circle cx="50" cy="60" r="34" fill="'+m.d+'"/><circle cx="50" cy="60" r="28" fill="'+m.c+'"/><use href="#nana" x="32" y="42" width="36" height="36"/>';
 }
-function gameOver(){
-  const won=reason==='win';state='over';
+function recordRun(){
   const newBest=bananas>bestN;
   if(newBest){bestN=bananas;store.set('bestBananas',bestN)}
   if(level>bestL){bestL=level;store.set('bestLevel',bestL)}
-  runs.push({name:myName,bananas,level,at:Date.now()});runs.sort((a,b)=>b.bananas-a.bananas||b.level-a.level);runs=runs.slice(0,15);store.set('runs',runs);
+  if(bananas>0){runs.push({name:myName,bananas,level,at:Date.now()});runs.sort((a,b)=>b.bananas-a.bananas||b.level-a.level);runs=runs.slice(0,15);store.set('runs',runs)}
+  return newBest;
+}
+function gameOver(){
+  const won=reason==='win';state='over';
+  const newBest=recordRun();
   const m=medalFor(bananas);drawMedal(m);
   const oT=$('oT');oT.className=won?'win':'';
   oT.textContent=won?'Jungle conquered!':reason==='time'?"Time's up!":reason==='close'?'So close!':'Chomp!';
@@ -482,6 +495,7 @@ async function apiPost(name,bananasN,lv){
   uid=j.best.id;store.set('pubId',uid);mine=clean(j.best);await fetchBoard();
 }
 function postScore(){
+  const bananas=bananasNow(),level=levelNow();
   writing=writing.then(async()=>{
     if(bananas<=0||!canPost)return;
     if(mode==='api'){try{await apiPost(myName,bananas,level)}catch(e){if(e.status===400)canPost=false}return}
@@ -494,6 +508,7 @@ function postScore(){
   });
   return writing;
 }
+const bananasNow=()=>bananas,levelNow=()=>level;
 function renameRemote(){
   writing=writing.then(async()=>{
     if(!canPost||!mine||mine.name===myName)return;
@@ -746,12 +761,14 @@ function render(){
 }
 function loop(ts){
   const dt=Math.min(1/30,(ts-last)/1000||0);last=ts;
-  update(dt);render();requestAnimationFrame(loop);
+  if(state!=='paused')update(dt);render();requestAnimationFrame(loop);
 }
 
 addEventListener('pointerdown',e=>{if(e.target.closest('button,input,.ov'))return;if(state==='play')release()});
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'){if(e.key==='Enter'){saveName();e.target.blur()}return}
+  if(e.code==='Escape'||e.code==='KeyP'){if(state==='play')pause();else if(state==='paused')resume();return}
+  if(state==='paused'){if(e.code==='Space'){e.preventDefault();resume()}return}
   if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter'){
     if(!$('board').hidden)return;
     if(e.target.closest&&e.target.closest('button')&&state!=='play')return;
@@ -761,11 +778,31 @@ addEventListener('keydown',e=>{
 $('nm').addEventListener('change',saveName);$('nm').addEventListener('blur',saveName);
 $('start').addEventListener('click',()=>{saveName();start()});
 $('again').addEventListener('click',start);
-$('oMenu').addEventListener('click',()=>{state='menu';showMenu()});
+$('oMenu').addEventListener('click',toMenu);
+let prev='play';
+function pause(){
+  if(state!=='play')return;
+  prev=state;state='paused';
+  $('pInfo').textContent='Level '+level+' · '+bananas+(bananas===1?' banana':' bananas')+' · '+Math.ceil(timeLeft)+'s left';
+  $('paused').hidden=false;$('resume').focus();
+}
+function resume(){if(state!=='paused')return;state=prev;$('paused').hidden=true}
+function toMenu(){
+  reset();state='menu';banT=0;
+  for(const id of ['paused','over','board','ban','hud'])$(id).hidden=true;
+  showMenu();
+}
+$('pause').addEventListener('click',pause);
+$('resume').addEventListener('click',resume);
+$('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun())postScore();start()});
+$('pExit').addEventListener('click',()=>{if(recordRun())postScore();toMenu()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on'}
+muteLbl();
 $('toBoard').addEventListener('click',()=>{saveName();boardFrom='menu';$('menu').hidden=true;openBoard()});
 $('oBoard').addEventListener('click',()=>{boardFrom='over';$('over').hidden=true;openBoard()});
 $('bClose').addEventListener('click',()=>{$('board').hidden=true;$(boardFrom).hidden=false});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'Muted':'Sound';store.set('mute',muted)});
+for(const id of ['mute','mute2'])$(id).addEventListener('click',()=>{muted=!muted;muteLbl();store.set('mute',muted)});
 addEventListener('resize',resize);
 resize();reset();state='menu';$('ban').hidden=true;$('hud').hidden=true;renderZones();renderBoard();
 requestAnimationFrame(loop);initDb();
