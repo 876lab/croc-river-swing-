@@ -36,7 +36,7 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
     check(await pg.isVisible('#mpanel') && (await pg.locator('.mcard').count()) === 3, 'missions panel shows 3 missions');
     await pg.screenshot({ path: path.join(OUT, `missions-${theme}.png`) });
     await pg.click('#tA'); await pg.waitForTimeout(100);
-    check((await pg.locator('.acard').count()) === 16, 'awards list shows 16 awards');
+    check((await pg.locator('.acard').count()) === 19, 'awards list shows 19 awards');
     await pg.screenshot({ path: path.join(OUT, `awards-${theme}.png`) });
     await pg.click('#tS'); await pg.waitForTimeout(150);
     check((await pg.locator('.scard').count()) === 10, 'monkeys tab shows 10 skins');

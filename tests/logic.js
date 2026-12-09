@@ -108,11 +108,22 @@ const ms=todaysMissions();out.missions={n:ms.length,kinds:new Set(ms.map(m=>m.k)
 // finishing a mission pays lifetime bananas
 const m0=ms[0],life0=prog.life;bump(m0.k,m0.n,m0.k==='streak'||m0.k==='levels');out.missionPaid=prog.life===life0+m0.r&&missionState().done[m0.k];
 // skins: locked until earned, then wearable
-prog.skin='snow';out.lockedSkin=skin().id;addLife(100);out.unlockedSkin=skin().id;
-prog.skin='pirate';out.pirateLocked=skin().id;unlock('boss1');out.pirateOn=skin().id;
+prog.skin='snow';out.lockedSkin=skin().id;addLife(100);out.snowAt100=skin().id;addLife(400);out.unlockedSkin=skin().id;
+prog.skin='pirate';out.pirateLocked=skin().id;unlock('boss1');out.pirateBoss1=skin().id;unlock('boss5');out.pirateOn=skin().id;
 // a run's bananas add to lifetime
 const lifeB=prog.life;bananas=120;recordRun();out.lifeAdd=prog.life-lifeB;out.hoard=!!prog.ach.run100;
 out.runs=runs.length;out.bestN=bestN;
+// skin abilities: on in Normal/Hardcore, off in the Daily
+Object.assign(prog.ach,{king:1,daily7:1,frenzy25:1});
+prog.skin='king';setMode('daily');start();out.abDaily=AB;out.frenDaily=FREN();
+setMode('normal');start();out.abKing=AB;out.frenKing=FREN();
+for(let k=0;k<4;k++){const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}out.kingFrenzy=frenzyT;
+prog.skin='yaad';start();out.yaadTime=timeLeft-timeOf(level);
+{const v={x:0,L:200,A:.7,ph:.3,w:3,spring:false};AB=null;const a=launchAt(v,180,.3,3)[0]-KX;AB='ninja';out.ninjaBoost=(launchAt(v,180,.3,3)[0]-KX)/a;
+ AB=null;out.grabPlain=grabAt(0,200,0,40,AY+150);AB='ginger';out.grabGinger=grabAt(0,200,0,40,AY+150);}
+// every ability keeps vines reachable
+out.abReach={};for(const id of ['ninja','ginger','pirate']){AB=id;level=60;let lo=1,prev={x:0,L:200,A:.7,ph:0,w:TAU/2};for(let i=0;i<40;i++){const [v,r]=makeVine(prev,hardOf(level),twists());lo=Math.min(lo,r.frac);prev=v;prev.x=0}out.abReach[id]=lo}
+AB=null;
 __out(out);
 `;
 let result;
@@ -156,8 +167,14 @@ check(result.chal.mode === 'hc' && result.chal.n === 120 && result.chal.name ===
 check(result.ach1.swing && result.ach1.perf, 'awards unlock on the first vine and 3 perfects in a row');
 check(result.missions.n === 3 && result.missions.kinds === 3 && result.missions.same, 'three different daily missions, the same all day');
 check(result.missionPaid, 'completing a mission pays lifetime bananas');
-check(result.lockedSkin === 'classic' && result.unlockedSkin === 'snow', 'Snow Mango unlocks at 100 lifetime bananas');
-check(result.pirateLocked !== 'pirate' && result.pirateOn === 'pirate', 'Pirate Mango unlocks with the Boss Slayer award');
+check(result.lockedSkin === 'classic' && result.snowAt100 === 'classic' && result.unlockedSkin === 'snow', 'Snow Mango unlocks at 500 lifetime bananas (not 100)');
+check(result.pirateLocked !== 'pirate' && result.pirateBoss1 !== 'pirate' && result.pirateOn === 'pirate', 'Pirate Mango needs Croc Whisperer (5 bosses), not one boss');
+check(result.abDaily === null && result.frenDaily === 6, 'abilities are off in the Daily Challenge');
+check(result.abKing === 'king' && result.frenKing === 4 && result.kingFrenzy === 10, 'King Mango: Frenzy after 4 perfects, lasting 10 s');
+check(result.yaadTime === 3, 'Yaad Mango: +3 seconds per level');
+check(Math.abs(result.ninjaBoost - 1.06) < 1e-9, 'Ninja Mango: launches 6% harder');
+check(result.grabPlain < 0 && result.grabGinger > 0, 'Ginger: grabs from farther away');
+for (const [id, lo] of Object.entries(result.abReach)) check(lo >= 0.05, id + ' ability keeps every vine reachable (worst window ' + lo.toFixed(3) + ')');
 check(result.lifeAdd >= 120 && result.hoard, 'run bananas add to lifetime bananas and unlock Banana Hoard (' + result.lifeAdd + ')');
 check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
 

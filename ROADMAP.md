@@ -41,9 +41,9 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 
 ### Stage 1: players and leaderboard (build these first, in order)
 
-- [ ] **Owner request, do first (2026-12-08): share text gets dropped on X.** The iOS share sheet sends `text` and `url` separately, and X (and some other apps) keep only the link. In shareRun(), send one combined text with the link inside (`text: text+' '+url`, no separate `url`), and check that WhatsApp still shows the preview card. Also confirm the og.png card shows on X after posting.
+- [x] **Done 2026-12-08 (evening): share text gets dropped on X.** Still check on X after posting that the og.png card shows. The iOS share sheet sends `text` and `url` separately, and X (and some other apps) keep only the link. In shareRun(), send one combined text with the link inside (`text: text+' '+url`, no separate `url`), and check that WhatsApp still shows the preview card. Also confirm the og.png card shows on X after posting.
 
-- [ ] **Owner request, do first (asked 2026-12-08, paused for the owner's usage limit): harder skin unlocks + skin abilities.**
+- [x] **Done 2026-12-08 (evening): harder skin unlocks + skin abilities** (Ninja Leap is a 6% harder launch, built into launchAt so vine generation and reachability stay consistent).
   - Harder unlocks: Snow Mango 500 lifetime bananas, Ginger 1,500, Night Monkey 4,000, Golden Mango 10,000. Pirate Mango needs Croc Whisperer (beat 5 bosses), Ninja Mango a new award "Frenzy Master" (25 Frenzies), Croc Hunter a new award "Hardcore Legend" (clear Zone 3 in Hardcore), Yaad Mango a new award "Yaad Regular" (play the Daily on 7 different days). King Mango is unchanged. Social Monkey stays as an award without a skin.
   - One ability per skin, active in Normal and Hardcore and OFF in the Daily Challenge (say so on the Monkeys tab):
     - Ninja Mango, Ninja Leap: launch about 12% farther (scale velocity in release()).
