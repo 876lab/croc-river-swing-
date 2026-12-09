@@ -108,7 +108,7 @@ const ms=todaysMissions();out.missions={n:ms.length,kinds:new Set(ms.map(m=>m.k)
 // finishing a mission pays lifetime bananas
 const m0=ms[0],life0=prog.life;bump(m0.k,m0.n,m0.k==='streak'||m0.k==='levels');out.missionPaid=prog.life===life0+m0.r&&missionState().done[m0.k];
 // skins: locked until earned, then wearable
-prog.skin='snow';out.lockedSkin=skin().id;addLife(100);out.snowAt100=skin().id;addLife(400);out.unlockedSkin=skin().id;
+prog.skin='snow';out.lockedSkin=skin().id;addLife(500);out.snowAt100=skin().id;addLife(250);out.unlockedSkin=skin().id;
 prog.skin='pirate';out.pirateLocked=skin().id;unlock('boss1');out.pirateBoss1=skin().id;unlock('boss5');out.pirateOn=skin().id;
 // a run's bananas add to lifetime
 const lifeB=prog.life;bananas=120;recordRun();out.lifeAdd=prog.life-lifeB;out.hoard=!!prog.ach.run100;
@@ -167,8 +167,8 @@ check(result.chal.mode === 'hc' && result.chal.n === 120 && result.chal.name ===
 check(result.ach1.swing && result.ach1.perf, 'awards unlock on the first vine and 3 perfects in a row');
 check(result.missions.n === 3 && result.missions.kinds === 3 && result.missions.same, 'three different daily missions, the same all day');
 check(result.missionPaid, 'completing a mission pays lifetime bananas');
-check(result.lockedSkin === 'classic' && result.snowAt100 === 'classic' && result.unlockedSkin === 'snow', 'Snow Mango unlocks at 500 lifetime bananas (not 100)');
-check(result.pirateLocked !== 'pirate' && result.pirateBoss1 !== 'pirate' && result.pirateOn === 'pirate', 'Pirate Mango needs Croc Whisperer (5 bosses), not one boss');
+check(result.lockedSkin === 'classic' && result.snowAt100 === 'classic' && result.unlockedSkin === 'snow', 'Snow Mango unlocks at 750 lifetime bananas (not 500)');
+check(result.pirateLocked !== "pirate" && result.pirateBoss1 !== "pirate" && result.pirateOn === "pirate", "Pirate Mango needs Croc Whisperer (10 bosses), not one boss");
 check(result.abDaily === null && result.frenDaily === 6, 'abilities are off in the Daily Challenge');
 check(result.abKing === 'king' && result.frenKing === 4 && result.kingFrenzy === 10, 'King Mango: Frenzy after 4 perfects, lasting 10 s');
 check(result.yaadTime === 3, 'Yaad Mango: +3 seconds per level');

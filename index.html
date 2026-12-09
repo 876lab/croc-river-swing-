@@ -781,17 +781,17 @@ function caught(ni,v,r){
   nanas=nanas.filter(n=>n.x>v.x-W);
   if(vines[ni+1]&&vines[ni+1].wind)SFX.wind();
   if(swings>=goal){
-    if(boss){prog.bosses++;saveProg();unlock('boss1');if(prog.bosses>=5)unlock('boss5');bananas+=10;addFloat(level===99?'Snapjaw beaten!':'Boss beaten! +10',mon.x,mon.y-110,'#ffd23f')}
+    if(boss){prog.bosses++;saveProg();unlock('boss1');if(prog.bosses>=10)unlock('boss5');bananas+=10;addFloat(level===99?'Snapjaw beaten!':'Boss beaten! +10',mon.x,mon.y-110,'#ffd23f')}
     bananas+=3;addFloat('Level clear +3',mon.x,mon.y-80,'#ffd23f');SFX.clear();
     if(level>=99){win();return}
     level++;runCleared++;bump('levels',runCleared,true);setLevel(false);
-    if(zoneOf(level)>=1)unlock('zone2');if(zoneOf(level)>=6)unlock('zone7');if(level>=50)unlock('lv50');if(gm==='hc'&&level>=11)unlock('hc1');if(gm==='hc'&&level>=31)unlock('hc3');
+    if(zoneOf(level)>=1)unlock('zone2');if(zoneOf(level)>=6)unlock('zone7');if(level>=50)unlock('lv50');if(gm==='hc'&&level>=11)unlock('hc1');if(gm==='hc'&&level>=41)unlock('hc3');
   }
   hud();
 }
 function startFrenzy(){
   frenzyT=has('king')?10:8;if(state==='play')timeLeft+=5;
-  prog.frenzies++;saveProg();unlock('frenzy1');if(prog.frenzies>=10)unlock('frenzy10');if(prog.frenzies>=25)unlock('frenzy25');bump('frenzy',1);
+  prog.frenzies++;saveProg();unlock('frenzy1');if(prog.frenzies>=10)unlock('frenzy10');if(prog.frenzies>=40)unlock('frenzy25');bump('frenzy',1);
   addFloat('BANANA FRENZY!',mon.x,mon.y-130,'#ffd23f');addFloat('+5s',mon.x+70,mon.y-100,'#fff8e6');
   burst(mon.x,mon.y,40,'#ffd23f',520);shake=Math.max(shake,6);SFX.frenzy();
 }
@@ -856,7 +856,7 @@ function start(){
   reason='croc';reset();
   for(const id of ['menu','over','board'])$(id).hidden=true;$('hud').hidden=false;
   if(audio()){try{ac.resume()}catch(e){}music.start()}SFX.start();$('upd').hidden=true;track('run');
-  runCleared=0;if(gm==='daily'){if(!prog.dailyDays.includes(dailyKey)){prog.dailyDays=prog.dailyDays.concat(dailyKey).slice(-30);saveProg()}if(prog.dailyDays.length>=3)unlock('daily3');if(prog.dailyDays.length>=7)unlock('daily7');bump('daily',1)}
+  runCleared=0;if(gm==='daily'){if(!prog.dailyDays.includes(dailyKey)){prog.dailyDays=prog.dailyDays.concat(dailyKey).slice(-30);saveProg()}if(prog.dailyDays.length>=3)unlock('daily3');if(prog.dailyDays.length>=10)unlock('daily7');bump('daily',1)}
 }
 
 // ---------- leaderboard ----------
@@ -1424,31 +1424,31 @@ const ACH=[
   {id:'gold1',n:'Golden Touch',d:'Grab a golden banana'},
   {id:'frenzy1',n:'Banana Frenzy',d:'Trigger a Banana Frenzy'},
   {id:'frenzy10',n:'Frenzy Fiend',d:'Trigger 10 Banana Frenzies',goal:10,stat:'frenzies'},
-  {id:'frenzy25',n:'Frenzy Master',d:'Trigger 25 Banana Frenzies',goal:25,stat:'frenzies'},
+  {id:'frenzy25',n:'Frenzy Master',d:'Trigger 40 Banana Frenzies',goal:40,stat:'frenzies'},
   {id:'run100',n:'Banana Hoard',d:'100 bananas in one run'},
   {id:'run300',n:'Banana Baron',d:'300 bananas in one run'},
   {id:'zone2',n:'Zone Hopper',d:'Reach Zone 2'},
   {id:'zone7',n:'Night Owl',d:'Reach the Moonlit Jungle (Zone 7)'},
   {id:'lv50',n:'Halfway There',d:'Reach level 50'},
   {id:'boss1',n:'Boss Slayer',d:'Beat a croc boss'},
-  {id:'boss5',n:'Croc Whisperer',d:'Beat 5 croc bosses',goal:5,stat:'bosses'},
+  {id:'boss5',n:'Croc Whisperer',d:'Beat 10 croc bosses',goal:10,stat:'bosses'},
   {id:'king',n:'Golden Banana',d:'Beat King Snapjaw on level 99'},
   {id:'hc1',n:'Hardcore Hero',d:'Clear Zone 1 in Hardcore'},
-  {id:'hc3',n:'Hardcore Legend',d:'Clear Zone 3 in Hardcore'},
+  {id:'hc3',n:'Hardcore Legend',d:'Clear Zone 4 in Hardcore'},
   {id:'daily3',n:'Daily Regular',d:'Play the Daily Challenge on 3 different days',goal:3,stat:'dailyDays'},
-  {id:'daily7',n:'Yaad Regular',d:'Play the Daily Challenge on 7 different days',goal:7,stat:'dailyDays'},
+  {id:'daily7',n:'Yaad Regular',d:'Play the Daily Challenge on 10 different days',goal:10,stat:'dailyDays'},
   {id:'share',n:'Social Monkey',d:'Share your score'}
 ];
 const SKINS=[
   {id:'classic',n:'Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',ab:['The original','No ability, all skill']},
-  {id:'snow',n:'Snow Mango',fur:'#e9e4dc',tail:'#cfc8bd',face:'#f2a59a',need:{life:500},ab:['Cool Grip','Mossy and cracked vines hold 50% longer']},
-  {id:'ginger',n:'Ginger',fur:'#c8642a',tail:'#a8501f',face:'#f3c79a',need:{life:1500},ab:['Long Arms','Grabs vines from a little farther away']},
-  {id:'night',n:'Night Monkey',fur:'#3a3550',tail:'#2c2840',face:'#c9b9a6',need:{life:4000},ab:['Night Vision','Sees better in the dark, and perfects are easier']},
+  {id:'snow',n:'Snow Mango',fur:'#e9e4dc',tail:'#cfc8bd',face:'#f2a59a',need:{life:750},ab:['Cool Grip','Mossy and cracked vines hold 50% longer']},
+  {id:'ginger',n:'Ginger',fur:'#c8642a',tail:'#a8501f',face:'#f3c79a',need:{life:2500},ab:['Long Arms','Grabs vines from a little farther away']},
+  {id:'night',n:'Night Monkey',fur:'#3a3550',tail:'#2c2840',face:'#c9b9a6',need:{life:6000},ab:['Night Vision','Sees better in the dark, and perfects are easier']},
   {id:'yaad',n:'Yaad Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',acc:'jm',need:{ach:'daily7'},ab:['Yaad Spirit','+3 seconds on every level']},
   {id:'pirate',n:'Pirate Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',acc:'pirate',need:{ach:'boss5'},ab:['Treasure Hunter','More bananas, and more golden ones']},
   {id:'hunter',n:'Croc Hunter',fur:'#6b4630',tail:'#5a3a26',face:'#e8b98a',acc:'hunter',need:{ach:'hc3'},ab:['Croc Sense','Longer boss warnings, slower swamp']},
   {id:'ninja',n:'Ninja Mango',fur:'#5a3a26',tail:'#4a2f1f',face:'#e8b98a',acc:'ninja',need:{ach:'frenzy25'},ab:['Ninja Leap','Leaps farther off every vine']},
-  {id:'golden',n:'Golden Mango',fur:'#e0a82a',tail:'#c48c16',face:'#fbe3a1',acc:'shine',need:{life:10000},ab:['Banana Magnet','Pulls nearby bananas in']},
+  {id:'golden',n:'Golden Mango',fur:'#e0a82a',tail:'#c48c16',face:'#fbe3a1',acc:'shine',need:{life:15000},ab:['Banana Magnet','Pulls nearby bananas in']},
   {id:'king',n:'King Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',acc:'crown',need:{ach:'king'},ab:['Royal Frenzy','Frenzy after 4 perfects, lasts 10 seconds']}
 ];
 // daily missions: three a day (easy, medium, hard), the same for everyone, paid in lifetime bananas
@@ -1604,7 +1604,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-16';
+const VERSION='2026.12.08-17';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

@@ -2,6 +2,7 @@
 
 ## 2026-12-08 (evening)
 
+- Skins a bit harder again (owner request): Snow 750, Ginger 2,500, Night 6,000, Golden 15,000 lifetime bananas; Croc Whisperer 10 bosses (Pirate), Frenzy Master 40 Frenzies (Ninja), Hardcore Legend clear Zone 4 (Croc Hunter), Yaad Regular 10 Daily days (Yaad).
 - Every monkey now has an ability (on in Normal and Hardcore, off in the Daily Challenge so it stays fair): Snow Mango Cool Grip, Ginger Long Arms, Night Monkey Night Vision, Yaad Mango Yaad Spirit (+3 s per level), Pirate Mango Treasure Hunter, Croc Hunter Croc Sense, Ninja Mango Ninja Leap, Golden Mango Banana Magnet, King Mango Royal Frenzy. Each card shows its ability.
 - Harder unlocks: Snow 500, Ginger 1,500, Night 4,000, Golden 10,000 lifetime bananas. Pirate needs Croc Whisperer (5 bosses), Ninja needs the new Frenzy Master (25 Frenzies), Croc Hunter the new Hardcore Legend (clear Zone 3 in Hardcore), Yaad Mango the new Yaad Regular (Daily on 7 days). 19 awards now. Skins unlocked under the old rules may lock again until earned.
 - Sharing sends one message with the link inside, so X keeps the text.
