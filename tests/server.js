@@ -61,8 +61,10 @@ const post = (body, raw) => fetch(B + '/scores', { method: 'POST', headers: { 'C
   check(Object.keys(saved.players).length === 1 && Object.keys(saved.hc).length === 1 && Object.keys(saved.daily).length === 1 && Object.keys(saved.week).length === 1, 'all boards are saved to disk');
   await new Promise(r => setTimeout(r, 2200));
   check(fs.existsSync(path.join(dir, 'stats.json')), 'stats are saved to disk');
-})().catch(e => check(false, String(e))).finally(() => {
-  srv.kill(); fs.rmSync(dir, { recursive: true, force: true });
+})().catch(e => check(false, String(e))).finally(async () => {
+  // wait for the server to stop before deleting its data folder (it may still be saving)
+  await new Promise(r => { if (srv.exitCode !== null || srv.signalCode) r(); else { srv.once('exit', r); srv.kill(); } });
+  try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch (e) {}
   const bad = checks.filter(c => !c).length;
   console.log(`server: ${checks.length - bad}/${checks.length} passed`);
   process.exit(bad ? 1 : 0);

@@ -217,7 +217,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <p class="sub" id="pInfo">Level 1 · 0 bananas</p>
     <button class="btn" id="resume">Resume</button>
     <div class="row"><button class="ghost" id="pRestart">Restart run</button><button class="ghost" id="pExit">Exit to menu</button></div>
-    <div class="row"><button class="ghost" id="mute">Sound on</button><button class="ghost" id="mus1">Music on</button></div>
+    <div class="row"><button class="ghost" id="mute">Sound on</button><button class="ghost" id="mus1">Music on</button><button class="ghost" id="hap1" hidden>Buzz on</button></div>
     <div class="row"><button class="ghost" id="quit2">Quit game</button></div>
   </div>
 </div>
@@ -618,6 +618,30 @@ const music={timer:null,next:0,step:0,zone:0,boss:false,
   }
 };
 function setMuted(m){muted=m;if(sfxOut)sfxOut.gain.value=m?0:1}
+// Haptics: a short buzz on catches, perfects, Frenzy, snaps, bat hits and chomps (only in a real run).
+// Android browsers have navigator.vibrate. iPhone Safari doesn't, so there we flick a hidden switch,
+// which gives a light tick on the iOS versions that support it (and does nothing on the rest).
+const canVib=typeof navigator!=='undefined'&&typeof navigator.vibrate==='function';
+const canTick=!canVib&&(()=>{try{return typeof navigator!=='undefined'&&navigator.maxTouchPoints>0&&'switch' in document.createElement('input')}catch(e){return false}})();
+const HAPTIC=canVib||canTick;
+let hapOn=store.get('haptics',true),hapEl=null,lastBuzz=-1;
+const BUZZ={catch:12,perfect:[14,40,14],frenzy:[20,40,20,40,40],clear:[16,50,16],snap:35,bat:30,chomp:[40,30,90]};
+function tick(){
+  try{
+    if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      const i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;hapEl.append(i);document.body.append(hapEl)}
+    hapEl.click();
+    if(document.activeElement===hapEl.firstChild)hapEl.firstChild.blur(); // keep the keyboard on the game
+  }catch(e){}
+}
+function buzz(kind){
+  if(!HAPTIC||!hapOn||state==='menu'||state==='quit'||state==='paused')return false;
+  const p=BUZZ[kind];if(p==null)return false;
+  if(t-lastBuzz<.06&&kind==='catch')return false;lastBuzz=t; // never stack buzzes on top of each other
+  if(canVib){try{navigator.vibrate(p)}catch(e){}}
+  else{tick();if(Array.isArray(p)&&p.length>2)setTimeout(tick,p[0]+p[1])}
+  return true;
+}
 
 function release(){
   if(state!=='play'||mon.on<0)return;
@@ -647,13 +671,13 @@ function stepVines(dt){
 function eaten(kind){
   if(mon.gone)return;
   state='dying';mon.gone=true;
-  if(kind==='boss'){reason='boss';mon.hide=true;shake=Math.max(shake,14);burst(mon.x,mon.y,24,'#fff8e6',300);SFX.fall();setTimeout(gameOver,1300);return}
+  if(kind==='boss'){reason='boss';mon.hide=true;shake=Math.max(shake,14);buzz('chomp');burst(mon.x,mon.y,24,'#fff8e6',300);SFX.fall();setTimeout(gameOver,1300);return}
   const close=kind==='fall'&&nearMiss<75&&reason!=='time';
   if(kind==='swamp')reason='swamp';else if(close)reason='close';
   burst(mon.x,waterY(),26,'#bfeff0');SFX.splash();SFX.fall();
   if(close)addFloat('So close!',mon.x,waterY()-120,'#ffb02e');
   chomp={x:mon.x,t:0};
-  setTimeout(()=>{SFX.snap();shake=Math.max(shake,10)},380);
+  setTimeout(()=>{SFX.snap();shake=Math.max(shake,10);buzz('chomp')},380);
   setTimeout(gameOver,950);
 }
 function update(dt){
@@ -671,7 +695,7 @@ function update(dt){
       if(v.moss)target=v.L*(.9+.22*(1-left));
       if(left<.35&&!mon.warned){mon.warned=true;addFloat(v.moss?'Slipping!':'Cracking!',mon.x,mon.y-50,'#ffb02e');v.moss?SFX.slip():SFX.crack()}
       if(mon.grip<=0){
-        if(v.snap){v.broken=true;SFX.crack();shake=Math.max(shake,8);burst(mon.x,mon.y-40,14,'#7a5a2a',200);dropOff('Snap!')}
+        if(v.snap){v.broken=true;SFX.crack();shake=Math.max(shake,8);buzz('snap');burst(mon.x,mon.y-40,14,'#7a5a2a',200);dropOff('Snap!')}
         else{SFX.slip();dropOff('Slipped!')}
       }
     }
@@ -714,7 +738,7 @@ function update(dt){
       const bx=mon.x+30*Math.sin(mon.rot),by=mon.y+30*Math.cos(mon.rot);
       if(Math.hypot(b.x-bx,b.y-by)<34||Math.hypot(b.x-mon.x,b.y-mon.y)<30){
         b.hit=true;mon.vx*=.25;mon.vy=Math.max(mon.vy,120);mon.spin=14;shake=Math.max(shake,7);
-        SFX.bonk();addFloat('Bat attack!',mon.x,mon.y-50,'#ff6b4a');
+        SFX.bonk();buzz('bat');addFloat('Bat attack!',mon.x,mon.y-50,'#ff6b4a');
       }
     }
   }
@@ -772,17 +796,17 @@ function caught(ni,v,r){
   const perfect=r>v.L*PERF();streak=perfect?streak+1:0;swings++;
   unlock('swing1');bump('swings',1);if(perfect){bump('perfects',1);bump('streak',streak,true);if(streak>=3)unlock('perf3')}
   if(perfect){
-    const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e');SFX.perfect();
+    const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e');SFX.perfect();buzz('perfect');
     if(streak>=FREN()){streak=0;startFrenzy()}
   }
-  else{addFloat('Swing!',mon.x,mon.y-40,'#fff8e6');SFX.catch()}
+  else{addFloat('Swing!',mon.x,mon.y-40,'#fff8e6');SFX.catch();buzz('catch')}
   while(vines.length<ni+6)addVine();
   if(vines.length>ni+12)vines.length=ni+12;
   nanas=nanas.filter(n=>n.x>v.x-W);
   if(vines[ni+1]&&vines[ni+1].wind)SFX.wind();
   if(swings>=goal){
     if(boss){prog.bosses++;saveProg();unlock('boss1');if(prog.bosses>=10)unlock('boss5');bananas+=10;addFloat(level===99?'Snapjaw beaten!':'Boss beaten! +10',mon.x,mon.y-110,'#ffd23f')}
-    bananas+=3;addFloat('Level clear +3',mon.x,mon.y-80,'#ffd23f');SFX.clear();
+    bananas+=3;addFloat('Level clear +3',mon.x,mon.y-80,'#ffd23f');SFX.clear();buzz('clear');
     if(level>=99){win();return}
     level++;runCleared++;bump('levels',runCleared,true);setLevel(false);
     if(zoneOf(level)>=1)unlock('zone2');if(zoneOf(level)>=6)unlock('zone7');if(level>=50)unlock('lv50');if(gm==='hc'&&level>=11)unlock('hc1');if(gm==='hc'&&level>=41)unlock('hc3');
@@ -790,7 +814,7 @@ function caught(ni,v,r){
   hud();
 }
 function startFrenzy(){
-  frenzyT=has('king')?10:8;if(state==='play')timeLeft+=5;
+  frenzyT=has('king')?10:8;if(state==='play')timeLeft+=5;buzz('frenzy');
   prog.frenzies++;saveProg();unlock('frenzy1');if(prog.frenzies>=10)unlock('frenzy10');if(prog.frenzies>=40)unlock('frenzy25');bump('frenzy',1);
   addFloat('BANANA FRENZY!',mon.x,mon.y-130,'#ffd23f');addFloat('+5s',mon.x+70,mon.y-100,'#fff8e6');
   burst(mon.x,mon.y,40,'#ffd23f',520);shake=Math.max(shake,6);SFX.frenzy();
@@ -1604,7 +1628,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.08-17';
+const VERSION='2026.12.11-1';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
@@ -1632,12 +1656,13 @@ $('pRestart').addEventListener('click',()=>{$('paused').hidden=true;if(recordRun
 $('pExit').addEventListener('click',()=>{if(recordRun())postScore();useTry();toMenu()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();try{ac&&ac.suspend()}catch(e){}}else{checkUpdate();if(mode==='api')fetchBoard();if(ac&&state!=='paused'&&state!=='quit')try{ac.resume()}catch(e){}}});
 checkUpdate();
-function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on';for(const id of ['mus1','mus2'])$(id).textContent=musicOn?'Music on':'Music off'}
+function muteLbl(){for(const id of ['mute','mute2'])$(id).textContent=muted?'Sound off':'Sound on';for(const id of ['mus1','mus2'])$(id).textContent=musicOn?'Music on':'Music off';const h=$('hap1');h.hidden=!HAPTIC;h.textContent=hapOn?'Buzz on':'Buzz off';h.setAttribute('aria-pressed',String(hapOn));h.title='Phone buzz on catches and chomps'}
 muteLbl();
 $('toBoard').addEventListener('click',()=>{saveName();boardFrom='menu';$('menu').hidden=true;openBoard()});
 $('oBoard').addEventListener('click',()=>{boardFrom='over';$('over').hidden=true;openBoard()});
 $('bClose').addEventListener('click',()=>{$('board').hidden=true;$(boardFrom).hidden=false});
 for(const id of ['mute','mute2'])$(id).addEventListener('click',()=>{audio();setMuted(!muted);muteLbl();store.set('mute',muted)});
+$('hap1').addEventListener('click',()=>{hapOn=!hapOn;store.set('haptics',hapOn);muteLbl();if(hapOn){if(canVib){try{navigator.vibrate(20)}catch(e){}}else tick()}});
 for(const id of ['mus1','mus2'])$(id).addEventListener('click',()=>{musicOn=!musicOn;store.set('music',musicOn);muteLbl();if(musicOn){audio();try{ac.resume()}catch(e){}music.start()}else music.stop()});
 // Browsers only allow sound after a tap. iOS counts touchend and click (not pointerdown),
 // and needs a sound started inside that tap: play one silent sample to unlock it.

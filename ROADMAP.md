@@ -63,7 +63,10 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [x] **Daily challenge (done 2026-12-08, with a daily leaderboard and a weekly board):** a seeded vine layout that's the same for everyone each day, with its own daily best saved on the device. A daily leaderboard would need a server change (rule 4).
 - [x] **Missions and achievements (done 2026-12-08: 3 seeded daily missions, 16 awards):** 10–15 goals, such as "3 perfects in a row", "grab a golden banana" or "clear a zone without dropping". Show progress on the menu and reward with cosmetic unlocks.
 - [x] **Monkey skins (done 2026-12-08: 10 skins):** cosmetic monkeys unlocked with lifetime bananas. This lays the groundwork for future optional paid cosmetics.
-- [ ] **Haptics:** `navigator.vibrate` on catch and chomp where supported, with an off switch.
+- [x] **Haptics (done 2026-12-11):** buzz on catches, perfects, Frenzy, level clears, snaps, bat hits and chomps, with a "Buzz on/off" switch in the pause menu (`crocSwing.haptics`). Android uses `navigator.vibrate`; iPhone Safari has no vibrate, so it flicks a hidden switch, which ticks only on iOS versions that allow it (reportedly blocked from iOS 26.5). The switch is hidden on devices with neither.
+- [ ] **"Next to beat" (goal-gradient, research 2026-12-11):** on the results screen and leaderboard, show the score just above yours on the board you played ("12 more to pass Kemar"), not only #1. Leaderboards work like a hidden goal, and the next spot up is a closer, more motivating one.
+- [ ] **Gentle weekly streak (research 2026-12-11):** "Play 4 of 7 days this week" with a small cosmetic reward, one free "banana shield" repair per week, and never a "streak lost" message. Store it in `crocSwing.prog` with a default. Broken streaks shown prominently make people quit; repairable ones don't.
+- [ ] **Head-start progress bars:** zone and mission progress bars that start part-filled (for example, counting the level you start on), so the goal looks closer (goal-gradient effect).
 
 ### Fair play: remove cheaters, make cheating and bots hard (owner request 2026-12-08, after the skins work)
 
@@ -84,6 +87,7 @@ Be honest in summaries: a game that runs in the browser can never be made cheat-
 - [ ] **Waiting for owner: Google AdSense H5 Games Ads on our own site.** This needs a custom domain (about US$10–15 a year; GitHub Pages supports custom domains), an AdSense account (18+), approval for the H5 Games Ads beta, a privacy policy and consent handling.
 - [ ] **Waiting for owner: local sponsors.** A `SPONSORS` list in index.html (empty by default, so nothing shows). For each sponsor: name, logo file in `sponsors/`, link, message, and where it shows. A labelled "Sponsored" card on the results screen and an optional "presented by" line on a zone banner, capped at once per run. Plus a README section on adding a sponsor, and a test that nothing shows when the list is empty.
 - [ ] **Waiting for owner: "Supporter pack"** (no ads plus exclusive skins). Research payment options that work from Jamaica.
+- [ ] **Waiting for owner: first local sponsor, small and month-long (research 2026-12-11).** No published prices exist for Jamaican game sponsorships, so start with one local business on a flat monthly fee or a trade (prizes for the weekly contest), shown as one "Sponsored" card on the results screen (builds on the "local sponsors" item above). Keep it outside play, with local image files only and no tracking, since children may play (COPPA as amended in 2025, FTC kids' advertising guidance).
 
 - [x] **Ko-fi tips (2026-12-08):** https://ko-fi.com/mangothemonkey, "Buy Mango a banana" at $3, PayPal connected. A quiet "🍌 Buy Mango a banana" link sits on the menu and results screen (never a popup, never during play). On Ko-fi, check the owner opted out of "Contributor" status, which charges 5% even on one-time tips.
 
@@ -96,6 +100,8 @@ Be honest in summaries: a game that runs in the browser can never be made cheat-
 - [ ] **Mango plush (teddy).** Don't pay for stock up front: use a pre-order campaign so it's only made if enough people buy. Options: Makeship (crowdfunded plush campaigns, they help design it) or Fourthwall (300-unit minimum per design, sample about $150–200, pre-orders up to 3 weeks). Before applying: a plush reference sheet of Mango (front, side, back, colours) drawn from the game art, and a player count large enough to sell about 300. Use the stats page to judge when the audience is big enough.
 
 ## Notes from runs
+
+- 2026-12-11 (weekly run): Researched retention, ad prices and sponsor and children's ad rules (RESEARCH.md). Built haptics with a Buzz on/off switch in the pause menu. On iPhone, web pages can't vibrate; the hidden-switch tick works only on some iOS versions, so the owner may feel nothing on his phone (Android players will). Fixed a flaky cleanup in tests/server.js (no server code changed). Added three Stage 1 ideas from the research: "Next to beat", a gentle weekly streak, and head-start progress bars. Next run: "Next to beat".
 
 - 2026-12-08: Added daily missions, 16 awards and 10 monkey skins with the owner. Stage 1 left: haptics. Good next ideas: seasonal skins (Christmas, Independence Day), a mission streak, more awards for Hardcore and Daily.
 

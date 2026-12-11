@@ -13,12 +13,14 @@ if (!js.includes(BOOT)) throw new Error('Boot line changed: update tests/logic.j
 js = js.slice(0, -1).replace(BOOT, '');
 
 const mk = () => ({ textContent: '', innerHTML: '', hidden: false, style: {}, offsetWidth: 0, className: '', value: '',
-  classList: { toggle() {}, remove() {}, add() {} }, focus() {}, blur() {}, addEventListener() {}, setAttribute() {}, append() {},
+  classList: { toggle() {}, remove() {}, add() {} }, focus() {}, blur() {}, listeners: {}, addEventListener(t, f) { this.listeners[t] = f; }, setAttribute() {}, append() {}, click() {},
   getContext() { return new Proxy({}, { get: (o, k) => k in o ? o[k] : (() => ({ addColorStop() {} })), set: (o, k, v) => (o[k] = v, true) }); } });
 const ids = {};
 const timers = [];
+const vib = [];
 const sandbox = {
   document: { getElementById: i => ids[i] || (ids[i] = mk()), createElement: () => mk(), addEventListener() {} },
+  navigator: { maxTouchPoints: 5, vibrate(p) { vib.push(p); return true; } },
   innerWidth: 390, innerHeight: 760, devicePixelRatio: 2, addEventListener() {}, matchMedia: () => ({ matches: false }),
   localStorage: { _: {}, getItem(k) { return this._[k] ?? null; }, setItem(k, v) { this._[k] = String(v); } },
   location: { hash: '' },
@@ -124,10 +126,22 @@ prog.skin='yaad';start();out.yaadTime=timeLeft-timeOf(level);
 // every ability keeps vines reachable
 out.abReach={};for(const id of ['ninja','ginger','pirate']){AB=id;level=60;let lo=1,prev={x:0,L:200,A:.7,ph:0,w:TAU/2};for(let i=0;i<40;i++){const [v,r]=makeVine(prev,hardOf(level),twists());lo=Math.min(lo,r.frac);prev=v;prev.x=0}out.abReach[id]=lo}
 AB=null;
+// haptics: buzz on catches, perfects, Frenzy and chomps in a real run; never on the menu; the off switch works and is saved
+__vib.length=0;out.hap={supported:HAPTIC};
+setMode('normal');start();for(let f=0;f<5;f++)update(dt);
+{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L*.5)}out.hap.catch=JSON.stringify(__vib.slice());
+__vib.length=0;for(let f=0;f<10;f++)update(dt);{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}out.hap.perfect=JSON.stringify(__vib.slice());
+__vib.length=0;startFrenzy();out.hap.frenzy=JSON.stringify(__vib.slice());
+__vib.length=0;eaten('fall');flush();out.hap.chomp=JSON.stringify(__vib.slice());
+__vib.length=0;start();state='menu';for(let f=0;f<10;f++)update(dt);{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}out.hap.menu=__vib.length;
+document.getElementById('hap1').listeners.click();out.hap.saved=localStorage.getItem('crocSwing.haptics');
+__vib.length=0;start();for(let f=0;f<10;f++)update(dt);{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}eaten('fall');flush();out.hap.off=__vib.length;out.hap.label=document.getElementById('hap1').textContent;
+document.getElementById('hap1').listeners.click();out.hap.backOn=hapOn&&document.getElementById('hap1').textContent==='Buzz on';
 __out(out);
 `;
 let result;
 sandbox.__timers = timers;
+sandbox.__vib = vib;
 sandbox.__out = o => { result = o; };
 const vm = require('vm');
 try { vm.runInNewContext(js + harness + '\n}', sandbox, { timeout: 120000 }); }
@@ -177,6 +191,15 @@ check(result.grabPlain < 0 && result.grabGinger > 0, 'Ginger: grabs from farther
 for (const [id, lo] of Object.entries(result.abReach)) check(lo >= 0.05, id + ' ability keeps every vine reachable (worst window ' + lo.toFixed(3) + ')');
 check(result.lifeAdd >= 120 && result.hoard, 'run bananas add to lifetime bananas and unlock Banana Hoard (' + result.lifeAdd + ')');
 check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
+const hp = result.hap;
+check(hp.supported, 'haptics are detected where the phone can vibrate');
+check(hp.catch === '[12]' || hp.catch === '12', 'a catch gives a short buzz (' + hp.catch + ')');
+check(hp.perfect === '[[14,40,14]]', 'a perfect catch gives a double buzz (' + hp.perfect + ')');
+check(hp.frenzy === '[[20,40,20,40,40]]', 'Banana Frenzy gives a long buzz (' + hp.frenzy + ')');
+check(/\[40,30,90\]/.test(hp.chomp), 'a chomp gives a strong buzz (' + hp.chomp + ')');
+check(hp.menu === 0, 'the menu’s background monkey never buzzes');
+check(hp.saved === 'false' && hp.off === 0 && hp.label === 'Buzz off', 'Buzz off stops every buzz and is remembered (' + JSON.stringify(hp) + ')');
+check(hp.backOn, 'Buzz can be turned back on');
 
 const bad = checks.filter(c => !c[0]).length;
 console.log(`logic: ${checks.length - bad}/${checks.length} passed`);

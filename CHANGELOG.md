@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11
+
+- Phone buzz (haptics): a light buzz when Mango catches a vine, a double buzz on a perfect, a long one for Banana Frenzy and level clears, and a strong one on a chomp, snapped vine or bat hit. Only in real runs, never on the menu. Turn it off with "Buzz on/off" in the pause menu (remembered on the device). Android phones vibrate. iPhones get a light tick only on iOS versions that allow it, because iPhone Safari doesn't let web pages vibrate.
+- Tests: haptics checks, and the server test now waits for the server to stop before cleaning up (it sometimes failed for no real reason).
+- Research: retention benchmarks, leaderboards and streaks, ad prices, COPPA 2025 and sponsor rules (see RESEARCH.md). Sources: caniuse (navigator.vibrate), ios-haptics README, GameAnalytics 2026 benchmarks, Landers et al. 2017, Kivetz et al. 2006, Silverman & Barasch, TopOn 2025 H1, AppsFlyer, FTC, Federal Register (COPPA rule), Apple and Google Play policies.
+
 ## 2026-12-08 (evening)
 
 - Skins a bit harder again (owner request): Snow 750, Ginger 2,500, Night 6,000, Golden 15,000 lifetime bananas; Croc Whisperer 10 bosses (Pirate), Frenzy Master 40 Frenzies (Ninja), Hardcore Legend clear Zone 4 (Croc Hunter), Yaad Regular 10 Daily days (Yaad).
