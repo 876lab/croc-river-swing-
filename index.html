@@ -400,7 +400,7 @@ const timeOf=lv=>Math.round(goalOf(lv)*(3.8-1.3*(lv-1)/98)+5);
 const hardOf=lv=>18*Math.pow((lv-1)/98,1.6); // eases in: gentle middle zones, hardest at the temple
 
 let S=1,dpr=1,vines=[],nanas=[],mon,camX=0,state='menu',t=0,last=0,muted=false,ac=null;
-let streak=0,level=1,startZone=0,goal=5,swings=0,timeLeft=24,bananas=0,banT=0,floaters=[],parts=[],chomp=null,reason='croc',nearMiss=999,flash=0;
+let streak=0,level=1,startZone=0,goal=5,swings=0,timeLeft=24,bananas=0,banT=0,floaters=[],parts=[],rings=[],chomp=null,reason='croc',nearMiss=999,flash=0;
 let Z=ZONES[0];
 const store={get(k,d){try{const v=localStorage.getItem('crocSwing.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('crocSwing.'+k,JSON.stringify(v))}catch(e){}}};
 // Normal, Hardcore and Daily keep separate progress, bests and runs
@@ -488,7 +488,7 @@ function reset(){
   while(vines.length<6)addVine();
   mon={on:0,from:0,r:vines[0].L*.9,x:0,y:0,vx:0,vy:0,rot:0,spin:0,gone:false,grip:0,grip0:1,warned:false,hide:false};
   camX=camFor(vines[0],vines[1]);
-  streak=0;frenzyT=0;bananas=0;floaters=[];parts=[];chomp=null;nearMiss=999;
+  streak=0;frenzyT=0;bananas=0;floaters=[];parts=[];rings=[];chomp=null;nearMiss=999;
   rise=0;waitT=0;warnedRise=false;shake=0;bats=[];batT=3;boss=null;
   setLevel(true);
 }
@@ -647,7 +647,7 @@ function release(){
   if(state!=='play'||mon.on<0)return;
   const v=vines[mon.on];[mon.vx,mon.vy]=launchAt(v,mon.r,v.ph,v.rate||v.w);
   mon.spin=Math.sign(mon.vx||1)*rnd(4,7);mon.from=mon.on;mon.on=-1;nearMiss=999;
-  SFX.release();if(v.spring){SFX.boing();burst(mon.x,mon.y,10,'#ff8fb0',200)}
+  mon.rT=t;SFX.release();if(v.spring){SFX.boing();burst(mon.x,mon.y,10,'#ff8fb0',200)}
 }
 // let go without choosing to: a mossy vine slipped or a cracked vine snapped
 function dropOff(msg){
@@ -658,6 +658,8 @@ function dropOff(msg){
 }
 function addFloat(txt,x,y,col){floaters.push({txt,x,y,col,life:1})}
 function burst(x,y,n,col,up=420){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-160,160),vy:rnd(-up,-80),life:rnd(.5,1),col})}
+function leaves(x,y,n){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-120,120),vy:rnd(-220,-60),life:rnd(.7,1.1),col:['#6fbf4a','#4f9a3a','#9fd36a'][i%3],kind:'leaf',rot:rnd(0,TAU),spin:rnd(-8,8)})}
+function sparkle(x,y,n){for(let i=0;i<n;i++){const a=TAU*i/n;parts.push({x,y,vx:Math.cos(a)*rnd(160,260),vy:Math.sin(a)*rnd(160,260)-120,life:rnd(.5,.8),col:i%2?'#fff4b0':'#ffd23f',kind:'star'})}}
 
 function stepVines(dt){
   const ci=mon.on>=0?mon.on:mon.from;
@@ -782,7 +784,7 @@ function update(dt){
   const ci=mon.on>=0?mon.on:mon.from,cv0=vines[ci],nv=vines[ci+1]||cv0;
   const camT=camFor(cv0,nv);
   camX+=(camT-camX)*Math.min(1,dt*3);
-  for(const p of parts){p.vy+=G*.7*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
+  for(const p of parts){p.vy+=G*(p.kind==='leaf'?.25:.7)*dt;if(p.kind==='leaf'){p.vx*=1-dt*2;p.rot+=p.spin*dt}p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
   parts=parts.filter(p=>p.life>0);
   for(const f of floaters){f.y-=50*dt;f.life-=dt*.9}
   floaters=floaters.filter(f=>f.life>0);
@@ -791,15 +793,16 @@ function update(dt){
   if(state==='play')hud();
 }
 function caught(ni,v,r){
-  mon.on=ni;mon.r=Math.max(r,v.L*.45);waitT=0;warnedRise=false;mon.warned=false;
+  mon.on=ni;mon.r=Math.max(r,v.L*.45);waitT=0;warnedRise=false;mon.warned=false;mon.cT=t;
   const per=TAU/v.w;mon.grip0=mon.grip=(v.snap?per*1.6+.6:v.moss?per*1.7+.6:0)*(has('snow')?1.5:1);
   const perfect=r>v.L*PERF();streak=perfect?streak+1:0;swings++;
   unlock('swing1');bump('swings',1);if(perfect){bump('perfects',1);bump('streak',streak,true);if(streak>=3)unlock('perf3')}
   if(perfect){
-    const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e');SFX.perfect();buzz('perfect');
+    const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e');SFX.perfect();buzz('perfect');rings.push({x:mon.x,y:mon.y,b:t,gold:1});sparkle(mon.x,mon.y,10);
     if(streak>=FREN()){streak=0;startFrenzy()}
   }
-  else{addFloat('Swing!',mon.x,mon.y-40,'#fff8e6');SFX.catch();buzz('catch')}
+  else{addFloat('Swing!',mon.x,mon.y-40,'#fff8e6');SFX.catch();buzz('catch');rings.push({x:mon.x,y:mon.y,b:t,gold:0})}
+  leaves(mon.x,mon.y,6);
   while(vines.length<ni+6)addVine();
   if(vines.length>ni+12)vines.length=ni+12;
   nanas=nanas.filter(n=>n.x>v.x-W);
@@ -1258,13 +1261,16 @@ function drawNana(n){
   ctx.restore();
 }
 // Mango, drawn in his own frame (hand at 0,0, body hanging down). Skins change fur colours and add an accessory.
-function paintMonkey(g,sk,fly,kick,oh,crown){
+function paintMonkey(g,sk,fly,kick,oh,crown,blink){
   const fur=sk.fur,dk=sk.tail,face=sk.face;
   g.strokeStyle=dk;g.lineWidth=5;g.lineCap='round';
   g.beginPath();g.moveTo(-4,62);g.bezierCurveTo(-34,70,-36,40,-22,38);g.bezierCurveTo(-14,38,-14,48,-20,48);g.stroke();
   g.strokeStyle=fur;g.lineWidth=7;
-  g.beginPath();g.moveTo(-9,40);g.quadraticCurveTo(-8,12,fly?-10:-1,fly?2:0);g.stroke();
-  g.beginPath();g.moveTo(9,40);g.quadraticCurveTo(8,12,fly?10:1,fly?2:0);g.stroke();
+  // arms: gripping the vine together, or reaching wide for the next one in flight
+  const hx=fly?18:1,hy=fly?-4:0;
+  g.beginPath();g.moveTo(-9,40);g.quadraticCurveTo(fly?-16:-8,12,-hx,hy);g.stroke();
+  g.beginPath();g.moveTo(9,40);g.quadraticCurveTo(fly?16:8,12,hx,hy);g.stroke();
+  g.fillStyle=sk.face;g.beginPath();g.arc(-hx,hy,4.4,0,TAU);g.arc(hx,hy,4.4,0,TAU);g.fill();
   g.beginPath();g.moveTo(-7,66);g.lineTo(-12-kick,82);g.moveTo(7,66);g.lineTo(12+kick,82);g.stroke();
   g.fillStyle=fur;g.beginPath();g.ellipse(0,54,15,19,0,0,TAU);g.fill();
   g.fillStyle=face;g.beginPath();g.ellipse(0,57,9,12,0,0,TAU);g.fill();
@@ -1274,8 +1280,9 @@ function paintMonkey(g,sk,fly,kick,oh,crown){
   g.fillStyle=face;g.beginPath();g.ellipse(0,28,11,9,0,0,TAU);g.fill();
   const acc=sk.acc;
   if(acc==='ninja'){g.fillStyle='#1b1b22';g.fillRect(-15,18,30,9);g.beginPath();g.moveTo(13,20);g.lineTo(24,15);g.lineTo(22,22);g.lineTo(13,25);g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(-5,22.5,3.6,2.4,0,0,TAU);g.ellipse(5,22.5,3.6,2.4,0,0,TAU);g.fill()}
-  g.fillStyle='#1b1008';g.beginPath();g.arc(-5,23,2.6,0,TAU);g.arc(5,23,2.6,0,TAU);g.fill();
-  g.fillStyle='#fff';g.beginPath();g.arc(-4.2,22.2,.9,0,TAU);g.arc(5.8,22.2,.9,0,TAU);g.fill();
+  if(blink){g.strokeStyle='#1b1008';g.lineWidth=1.6;g.beginPath();g.moveTo(-7.5,23);g.lineTo(-2.5,23);g.moveTo(2.5,23);g.lineTo(7.5,23);g.stroke()}
+  else{g.fillStyle='#1b1008';g.beginPath();g.arc(-5,23,2.6,0,TAU);g.arc(5,23,2.6,0,TAU);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(-4.2,22.2,.9,0,TAU);g.arc(5.8,22.2,.9,0,TAU);g.fill()}
   g.strokeStyle='#1b1008';g.lineWidth=1.6;g.beginPath();
   if(oh)g.arc(0,32,3,0,TAU);else g.arc(0,29,4.5,.2,Math.PI-.2);
   g.stroke();
@@ -1297,36 +1304,88 @@ function paintMonkey(g,sk,fly,kick,oh,crown){
 }
 function drawMonkey(){
   if(mon.hide||(mon.gone&&chomp&&chomp.t>.45))return;
-  ctx.save();ctx.translate(mon.x-camX,mon.y);ctx.rotate(-mon.rot);ctx.scale(1.15,1.15);
-  const fly=mon.on<0;
-  paintMonkey(ctx,skin(),fly,fly?Math.sin(t*20)*6:Math.sin(t*3)*3,fly||state==='dying'||state==='timeup',level>=91||state==='won');
+  const fly=mon.on<0,sk=skin(),bx=mon.x+54*Math.sin(mon.rot),by=mon.y+54*Math.cos(mon.rot);
+  // motion: a fading fur trail and speed lines while he flies
+  if(!mon.trail)mon.trail=[];
+  if(fly&&!mon.gone&&!reduce){mon.trail.push([bx,by]);if(mon.trail.length>7)mon.trail.shift()}else mon.trail.length=0;
+  mon.trail.forEach(([x,y],k)=>{ctx.globalAlpha=.04+k*.025;ctx.fillStyle=sk.fur;ctx.beginPath();ctx.arc(x-camX,y,8+k*1.3,0,TAU);ctx.fill()});
+  ctx.globalAlpha=1;
+  const sp=Math.hypot(mon.vx,mon.vy);
+  if(fly&&!mon.gone&&!reduce&&sp>280){const ux=mon.vx/sp,uy=mon.vy/sp;ctx.strokeStyle='rgba(255,248,230,.45)';ctx.lineWidth=2.5;ctx.lineCap='round';
+    for(const k of [-1,0,1]){const ox=bx-camX-uy*16*k-ux*(40+Math.abs(k)*8),oy=by+ux*16*k-uy*(40+Math.abs(k)*8);ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox-ux*26,oy-uy*26);ctx.stroke()}}
+  // a stretch when he catches a vine, a squash as he jumps
+  let sx=1,sy=1;const ct=t-(mon.cT??-9),rt=t-(mon.rT??-9);
+  if(ct<.32){const k=Math.sin(ct/.32*Math.PI)*(1-ct/.32);sy+=.24*k;sx-=.12*k}
+  if(rt<.18){const k=Math.sin(rt/.18*Math.PI);sy-=.14*k;sx+=.1*k}
+  ctx.save();ctx.translate(mon.x-camX,mon.y);ctx.rotate(-mon.rot);ctx.scale(1.15*sx,1.15*sy);
+  paintMonkey(ctx,sk,fly,fly?Math.sin(t*20)*6:Math.sin(t*3)*3,fly||state==='dying'||state==='timeup',level>=91||state==='won',!fly&&(t%3.6)<.13);
   ctx.restore();
 }
 function river(){
   const ry=waterY();
   ctx.fillStyle='#4a3a22';ctx.fillRect(0,ry-8,W,10);
+  // reeds along the bank
+  ctx.strokeStyle='#2f5a2a';ctx.lineWidth=2.5;ctx.lineCap='round';
+  const rs=46,r0=Math.floor(camX*.95/rs)-1;
+  for(let i=r0;i<r0+W/rs+3;i++){const rx=i*rs+hash(i*3.1)*30-camX*.95,h=10+hash(i*5.7)*14,sw=Math.sin(t*1.6+i)*2;
+    ctx.beginPath();ctx.moveTo(rx,ry-6);ctx.quadraticCurveTo(rx+sw*.5,ry-6-h*.6,rx+sw,ry-6-h);ctx.moveTo(rx+5,ry-6);ctx.quadraticCurveTo(rx+5+sw*.4,ry-6-h*.4,rx+7+sw,ry-4-h*.75);ctx.stroke()}
   const g=ctx.createLinearGradient(0,ry,0,H);g.addColorStop(0,Z.riv[0]);g.addColorStop(1,Z.riv[1]);
   ctx.fillStyle=g;ctx.fillRect(0,ry,W,H-ry);
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(0,ry,W,2);
   ctx.strokeStyle='rgba(220,255,250,.35)';ctx.lineWidth=2;
   for(let i=0;i<14;i++){
     const wx=((i*97-camX*.9+t*30)%(W+120)+W+120)%(W+120)-60,wy=ry+12+(i%4)*12;
     ctx.beginPath();ctx.moveTo(wx,wy);ctx.quadraticCurveTo(wx+14,wy-4,wx+28,wy);ctx.stroke();
   }
-  const sp=230,s0=Math.floor(camX/sp)-1;
+  // sparkles on the water
+  for(let i=0;i<9;i++){const a=Math.sin(t*2.2+i*2.3);if(a<.55)continue;
+    const sx=((i*151-camX*.9)%(W+60)+W+60)%(W+60)-30,sy=ry+8+(i*7)%40,r=(a-.55)*7;
+    ctx.fillStyle='rgba(255,255,240,.85)';ctx.beginPath();ctx.moveTo(sx,sy-r);ctx.lineTo(sx+r*.35,sy);ctx.lineTo(sx,sy+r);ctx.lineTo(sx-r*.35,sy);ctx.closePath();ctx.fill()}
+  // the crocs: they patrol, blink, and lift their jaws when Mango flies close above
+  const sp=290,s0=Math.floor(camX/sp)-1,fly=mon&&mon.on<0&&!mon.gone;
   for(let i=s0;i<s0+W/sp+3;i++){
-    const wx=i*sp+hash(i)*120;
-    if(chomp&&Math.abs(wx-chomp.x)<140)continue;
-    lurk(wx-camX,ry+6+Math.sin(t*2+i)*2,hash(i+7)>.5?1:-1);
+    const wx=i*sp+hash(i)*110+Math.sin(t*.35+i*1.7)*26;
+    if(chomp&&Math.abs(wx-chomp.x)<160)continue;
+    const near=fly&&Math.abs(mon.x-wx)<170&&mon.y>ry-330?1:0;
+    crocLift[i]=(crocLift[i]||0)+((near-(crocLift[i]||0))*.12);
+    lurk(wx-camX,ry+17+Math.sin(t*2+i)*2,hash(i+7)>.5?1:-1,i,crocLift[i]);
   }
+  if(Object.keys(crocLift).length>40)for(const k in crocLift)if(k<s0-2||k>s0+8)delete crocLift[k];
   if(chomp)bigCroc(chomp.x-camX,ry,chomp.t);
 }
-function lurk(x,y,f){
-  ctx.save();ctx.translate(x,y);ctx.scale(f,1);ctx.fillStyle='#3d5f22';
-  ctx.beginPath();ctx.ellipse(0,4,46,8,0,Math.PI,TAU);ctx.fill();
-  for(let k=-30;k<30;k+=12){ctx.beginPath();ctx.moveTo(k,-2);ctx.lineTo(k+5,-8);ctx.lineTo(k+10,-2);ctx.fill()}
-  ctx.beginPath();ctx.arc(34,-2,6,0,TAU);ctx.arc(22,-2,6,0,TAU);ctx.fill();
-  ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(34,-3,3,0,TAU);ctx.arc(22,-3,3,0,TAU);ctx.fill();
-  ctx.fillStyle='#111';ctx.fillRect(33.3,-5.5,1.4,5);ctx.fillRect(21.3,-5.5,1.4,5);
+const crocLift={};
+// a croc at the waterline, facing right (f=-1 faces left). lift 0..1 raises the snout and opens the jaws
+function lurk(x,y,f,ph=0,lift=0){
+  const body='#3d5f22',top='#5b8a32',dark='#2a4318',wag=Math.sin(t*2.4+ph)*3;
+  ctx.save();ctx.translate(x,y);ctx.scale(f*1.15,1.15);
+  // ripples
+  ctx.strokeStyle='rgba(220,255,250,.3)';ctx.lineWidth=2;
+  const rp=(t*.8+ph*.37)%1;ctx.globalAlpha=1-rp;ctx.beginPath();ctx.ellipse(0,8,70+rp*40,5+rp*4,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;
+  // tail
+  ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-50,6);ctx.quadraticCurveTo(-80,2+wag,-104,5+wag*1.6);ctx.quadraticCurveTo(-80,9+wag,-50,10);ctx.closePath();ctx.fill();
+  ctx.fillStyle=dark;for(const k of [-62,-74,-86]){const yy=4+wag*(-k-50)/54*1.2;ctx.beginPath();ctx.moveTo(k-4,yy);ctx.lineTo(k,yy-5);ctx.lineTo(k+4,yy);ctx.fill()}
+  // back
+  ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(-2,8,58,17,0,Math.PI,TAU);ctx.fill();
+  ctx.fillStyle=top;ctx.beginPath();ctx.ellipse(-6,2,44,5,0,Math.PI,TAU);ctx.fill();
+  ctx.fillStyle=dark;for(let k=-44;k<36;k+=10){const yy=8-17*Math.sqrt(Math.max(0,1-((k+2)/58)**2));ctx.beginPath();ctx.arc(k,yy+1,3.6,Math.PI,TAU);ctx.fill()}
+  // head: lower jaw, then the snout raised by lift
+  const jaw=lift*.32;
+  ctx.save();ctx.translate(36,4);
+  ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(60,2);ctx.quadraticCurveTo(64,6,58,8);ctx.lineTo(0,10);ctx.fill();
+  if(lift>.05){ctx.fillStyle='#fff8e6';for(let k=10;k<56;k+=8){ctx.beginPath();ctx.moveTo(k,1.5);ctx.lineTo(k+3,-3.5*lift);ctx.lineTo(k+6,1.8);ctx.fill()}}
+  ctx.rotate(-jaw);
+  ctx.fillStyle=body;ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(-4,-10);ctx.quadraticCurveTo(28,-12,56,-8);ctx.quadraticCurveTo(66,-10,66,-3);ctx.quadraticCurveTo(64,2,56,2);ctx.closePath();ctx.fill();
+  ctx.fillStyle=top;ctx.beginPath();ctx.ellipse(28,-9,22,2.2,-.04,0,TAU);ctx.fill();
+  ctx.fillStyle=dark;ctx.beginPath();ctx.arc(59,-8.5,1.6,0,TAU);ctx.arc(63,-7.5,1.4,0,TAU);ctx.fill();
+  if(lift>.05){ctx.fillStyle='#fff8e6';for(let k=12;k<56;k+=8){ctx.beginPath();ctx.moveTo(k,1);ctx.lineTo(k+3,1+4*lift);ctx.lineTo(k+6,1);ctx.fill()}}
+  ctx.restore();
+  // eye bump, with a blink now and then
+  const ex=34,ey=-9,blink=((t+ph*1.3)%4.2)<.14;
+  ctx.fillStyle=body;ctx.beginPath();ctx.arc(ex,ey,8.5,Math.PI*.9,TAU*1.05);ctx.fill();
+  if(blink){ctx.strokeStyle=dark;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ex-5,ey);ctx.lineTo(ex+5,ey);ctx.stroke()}
+  else{ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(ex,ey,4.6,0,TAU);ctx.fill();ctx.fillStyle='#111';ctx.fillRect(ex-.9+(lift*.8),ey-4,1.8,8);ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(ex+1.6,ey-1.8,1,0,TAU);ctx.fill()}
+  // water over the lower body
+  ctx.fillStyle=Z.riv[0]+'b0';ctx.beginPath();ctx.ellipse(-14,14,104,7,0,0,TAU);ctx.fill();
   ctx.restore();
 }
 function crocHead(jaw){
@@ -1356,7 +1415,7 @@ function drawBoss(){
   if(boss.phase==='warn'&&state==='play'){
     ctx.strokeStyle='rgba(230,255,250,.8)';ctx.lineWidth=2;
     for(let k=0;k<7;k++){const bx=x+Math.sin(t*6+k*1.7)*34,by=ry+12-((t*50+k*11)%22);ctx.beginPath();ctx.arc(bx,by,2.5+k%3,0,TAU);ctx.stroke()}
-    lurk(x-28,ry+6,1);
+    lurk(x-28,ry+17,1);
     ctx.globalAlpha=.6+.4*Math.sin(t*14);ctx.textAlign='center';ctx.font='40px "Luckiest Guy", Nunito, sans-serif';
     ctx.fillStyle='#6b1a0a';ctx.fillText('!',x,ry-26);ctx.fillStyle='#ff6b4a';ctx.fillText('!',x,ry-29);ctx.globalAlpha=1;
   }
@@ -1396,7 +1455,13 @@ function drawDark(){ // Moonlit Jungle: only Mango's glow, bananas and the firef
   if(ff){const g=ctx.createRadialGradient(ff[0],ff[1],0,ff[0],ff[1],18);g.addColorStop(0,`rgba(230,255,150,${ff[2]})`);g.addColorStop(1,'rgba(230,255,150,0)');ctx.fillStyle=g;ctx.fillRect(ff[0]-18,ff[1]-18,36,36)}
 }
 function fx(){
-  for(const p of parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x-camX,p.y,4,0,TAU);ctx.fill()}
+  // catch rings: gold on a perfect, soft white on a normal catch
+  rings=rings.filter(r=>t-r.b<.5);
+  for(const r of rings){const a=(t-r.b)/.5;ctx.globalAlpha=(1-a)*(r.gold?.9:.5);ctx.strokeStyle=r.gold?'#ffd23f':'#fff8e6';ctx.lineWidth=r.gold?5*(1-a)+1:3*(1-a)+1;ctx.beginPath();ctx.arc(r.x-camX,r.y,12+a*(r.gold?70:44),0,TAU);ctx.stroke()}
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;const x=p.x-camX;
+    if(p.kind==='leaf'){ctx.save();ctx.translate(x,p.y);ctx.rotate(p.rot);ctx.beginPath();ctx.ellipse(0,0,6,2.6,0,0,TAU);ctx.fill();ctx.restore()}
+    else if(p.kind==='star'){const r=5;ctx.beginPath();ctx.moveTo(x,p.y-r*1.6);ctx.lineTo(x+r*.45,p.y);ctx.lineTo(x,p.y+r*1.6);ctx.lineTo(x-r*.45,p.y);ctx.closePath();ctx.moveTo(x-r*1.6,p.y);ctx.lineTo(x,p.y-r*.45);ctx.lineTo(x+r*1.6,p.y);ctx.lineTo(x,p.y+r*.45);ctx.closePath();ctx.fill()}
+    else{ctx.beginPath();ctx.arc(x,p.y,4,0,TAU);ctx.fill()}}
   ctx.globalAlpha=1;ctx.textAlign='center';ctx.font='26px "Luckiest Guy", Nunito, sans-serif';
   for(const f of floaters){
     ctx.globalAlpha=Math.min(1,f.life*1.5);ctx.fillStyle='#0f3324';ctx.fillText(f.txt,f.x-camX,f.y+3);
@@ -1628,7 +1693,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.12-1';
+const VERSION='2026.12.12-2';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

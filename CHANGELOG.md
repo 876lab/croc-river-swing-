@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-12 (later): livelier crocs and Mango (owner request)
+
+- Crocs: bigger and out in the river, with a proper snout, back ridges, a wagging tail, yellow slit eyes that blink, and ripples. They patrol slowly and lift their jaws, showing their teeth, when Mango flies low over them.
+- River: reeds along the bank, sparkles on the water and a bright waterline.
+- Mango: arms reach wide for the next vine in flight, with hands gripping the vine when he hangs. He stretches when he catches a vine, squashes as he jumps, blinks, and leaves a fading trail and speed lines in flight (off with Reduce Motion).
+- Catches: a soft ring and a puff of leaves; a perfect catch gives a gold ring and sparkles.
+
 ## 2026-12-12: easier middle of the game (owner request)
 
 Players were stuck around level 32. Simulated runs (a player with human reaction times, timing wobble and the odd hesitation) showed the game got much harder from level 21. In the simulation only 1–2% of runs finished zones 3 and 4. Now about 55% do, and the game gets harder gradually through to the temple.

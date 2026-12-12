@@ -103,6 +103,8 @@ Be honest in summaries: a game that runs in the browser can never be made cheat-
 
 ## Notes from runs
 
+- 2026-12-12 (owner request, graphics): Built the first two graphics ideas, livelier crocs (they react to Mango) and Mango's animation and catch effects. Still open, if the owner wants them: a richer jungle (bark, ferns, falling leaves, birds), animated zone title cards and a Frenzy edge glow, and hiding the menu monkey's floating text behind the menu card.
+
 - 2026-12-12 (owner request: players stuck around level 32): Rebalanced with a simulated human-like player run through the real game code.
   - **Before (share of runs finishing each zone):** zones 1–2 about 50%, zones 3–4 about 2%, zone 5 and later about 5% or less.
   - **Causes:** mossy vines (unfair slide), sliding vines (anchor pulled back on release), bats (near-certain death), a steep curve around level 21, and the Normal drop-back rule.

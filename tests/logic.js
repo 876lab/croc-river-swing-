@@ -128,6 +128,12 @@ prog.skin='yaad';start();out.yaadTime=timeLeft-timeOf(level);
 // every ability keeps vines reachable
 out.abReach={};for(const id of ['ninja','ginger','pirate']){AB=id;level=60;let lo=1,prev={x:0,L:200,A:.7,ph:0,w:TAU/2};for(let i=0;i<40;i++){const [v,r]=makeVine(prev,hardOf(level),twists());lo=Math.min(lo,r.frac);prev=v;prev.x=0}out.abReach[id]=lo}
 AB=null;
+// graphics (2026-12-12): catch rings and particles, croc jaws lift when Mango flies low over them, everything draws
+setMode('normal');startZone=0;start();for(let f=0;f<5;f++)update(dt);parts=[];rings=[];
+{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L*.5)}out.gfx={normalRing:rings.length===1&&!rings[0].gold,leaves:parts.filter(p=>p.kind==='leaf').length};
+parts=[];rings=[];for(let f=0;f<5;f++)update(dt);{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}out.gfx.goldRing=rings.some(r=>r.gold);out.gfx.stars=parts.filter(p=>p.kind==='star').length;
+release();mon.y=riverY()-120;for(let f=0;f<40;f++){mon.y=riverY()-120;mon.vy=0;render()}out.gfx.lift=Math.max(0,...Object.values(crocLift));
+for(let f=0;f<30;f++){update(dt);render()}out.gfx.drew=true;
 // difficulty (2026-12-12): mossy vines must work after Mango slides down; twisted vines get a wider window; gentler curve
 {let lo=1,prev={x:0,L:200,A:.7,ph:0,w:TAU/2};level=29;for(let i=0;i<40;i++){const [v]=makeVine(prev,hardOf(level),{moss:1});const r=reachable(v,makeVine(v,hardOf(level),{})[0]);
   const nv=makeVine(v,hardOf(level),{})[0];let ok=0,n=Math.round(TAU/v.w*60);for(let k=0;k<n;k++)if(trial(v,v.L*.98,v.w*k/60,nv))ok++;lo=Math.min(lo,ok/n);prev=v;prev.x=0}out.mossSlid=lo;}
@@ -201,6 +207,10 @@ check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
 check(result.mossSlid >= 0.1, 'mossy vines still leave a fair window after Mango slides down (worst ' + result.mossSlid.toFixed(2) + ')');
 check(result.curve.h32 < 5 && result.curve.h99 <= 18 && result.curve.g99 === 11 && result.curve.g32 === 7, 'difficulty eases in: level 32 is gentle, level 99 needs 11 swings (' + JSON.stringify(result.curve) + ')');
 check(result.slideWin >= 0.12, 'sliding vines leave a wide window (worst ' + result.slideWin.toFixed(2) + ')');
+check(result.gfx.normalRing && result.gfx.leaves === 6, 'a catch shows a ring and a puff of leaves');
+check(result.gfx.goldRing && result.gfx.stars >= 8, 'a perfect catch shows a gold ring and sparkles');
+check(result.gfx.lift > 0.5, 'crocs lift their jaws when Mango flies low over them (' + result.gfx.lift.toFixed(2) + ')');
+check(result.gfx.drew, 'flight with trail and speed lines draws without errors');
 const hp = result.hap;
 check(hp.supported, 'haptics are detected where the phone can vibrate');
 check(hp.catch === '[12]' || hp.catch === '12', 'a catch gives a short buzz (' + hp.catch + ')');
