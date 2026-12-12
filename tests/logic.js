@@ -82,10 +82,12 @@ out.frenzy.got=bananas-b0;out.frenzy.pf=document.getElementById('pf').textConten
 startZone=9;start();level=99;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);for(let f=0;f<200;f++){update(dt);render()}flush();out.win={state,reason};
 // tries: two failures in your newest zone drop you back one zone; earlier zones and zone 1 never cost tries
 const die=()=>{timeLeft=.01;for(let f=0;f<900&&state!=='over';f++){update(dt);if(__timers.length)flush()}};
-unlocked=3;triesZone=3;tries=triesMax=2;saveTries();startZone=3;start();die();out.try1={tries,unlocked,msg:document.getElementById('trl').innerHTML};
-start();die();out.try2={tries,unlocked,startZone,msg:document.getElementById('trl').textContent};
-startZone=0;start();die();out.tryZone1={tries,unlocked};
-startZone=2;start();level=30;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);out.cleanBonus={unlocked,tries};
+// Normal: no tries any more; failing your newest zone never takes it away
+unlocked=3;triesZone=3;tries=triesMax=2;saveTries();startZone=3;start();die();start();die();start();die();out.normalKeep={unlocked,startZone,msg:document.getElementById('trl').textContent,pill:document.getElementById('lvl').textContent};
+// Hardcore keeps tries: first failure leaves 1, earlier zones cost none, a clean clear gives 3
+setMode('hc');unlocked=3;triesZone=3;tries=triesMax=2;saveTries();startZone=3;start();die();out.try1={tries,unlocked,msg:document.getElementById('trl').innerHTML};
+startZone=1;start();die();out.tryZone1={tries,unlocked};
+unlocked=2;triesZone=2;tries=triesMax=2;saveTries();startZone=2;start();level=30;setLevel(false);goal=1;swings=0;state='play';mon.on=0;caught(1,vines[1],vines[1].L);out.cleanBonus={unlocked,tries};setMode('normal');
 // hardcore: separate progress; two failures in the newest zone send you back to zone 1
 const normalBefore=unlocked;setMode('hc');unlocked=4;triesZone=4;tries=triesMax=2;saveTries();startZone=4;start();die();start();die();
 out.hc={unlocked,startZone,msg:document.getElementById('trl').textContent};setMode('normal');out.hcSeparate=unlocked===normalBefore;
@@ -126,6 +128,11 @@ prog.skin='yaad';start();out.yaadTime=timeLeft-timeOf(level);
 // every ability keeps vines reachable
 out.abReach={};for(const id of ['ninja','ginger','pirate']){AB=id;level=60;let lo=1,prev={x:0,L:200,A:.7,ph:0,w:TAU/2};for(let i=0;i<40;i++){const [v,r]=makeVine(prev,hardOf(level),twists());lo=Math.min(lo,r.frac);prev=v;prev.x=0}out.abReach[id]=lo}
 AB=null;
+// difficulty (2026-12-12): mossy vines must work after Mango slides down; twisted vines get a wider window; gentler curve
+{let lo=1,prev={x:0,L:200,A:.7,ph:0,w:TAU/2};level=29;for(let i=0;i<40;i++){const [v]=makeVine(prev,hardOf(level),{moss:1});const r=reachable(v,makeVine(v,hardOf(level),{})[0]);
+  const nv=makeVine(v,hardOf(level),{})[0];let ok=0,n=Math.round(TAU/v.w*60);for(let k=0;k<n;k++)if(trial(v,v.L*.98,v.w*k/60,nv))ok++;lo=Math.min(lo,ok/n);prev=v;prev.x=0}out.mossSlid=lo;}
+out.curve={h32:hardOf(32),h99:hardOf(99),g99:goalOf(99),g32:goalOf(32)};
+{let lo=1;level=35;let prev={x:0,L:200,A:.7,ph:0,w:TAU/2};for(let i=0;i<40;i++){const [v,r]=makeVine(prev,hardOf(35),{slide:1});lo=Math.min(lo,r.frac);prev=v;prev.x=0}out.slideWin=lo;}
 // haptics: buzz on catches, perfects, Frenzy and chomps in a real run; never on the menu; the off switch works and is saved
 __vib.length=0;out.hap={supported:HAPTIC};
 setMode('normal');start();for(let f=0;f<5;f++)update(dt);
@@ -166,10 +173,10 @@ check(result.timeUpStuck.state === 'over' && result.timeUpStuck.reason === 'time
 check(result.frenzy.on && result.frenzy.streak === 0, 'six perfect catches start Banana Frenzy');
 check(result.frenzy.got === 2, 'during Frenzy the magnet pulls in a banana and it counts double (' + JSON.stringify(result.frenzy) + ')');
 check(result.win.state === 'over' && result.win.reason === 'win', 'clearing level 99 shows the win screen');
-check(result.try1.tries === 1 && result.try1.unlocked === 3 && /1 try left/.test(result.try1.msg), 'first failure in the newest zone leaves 1 try (' + JSON.stringify(result.try1) + ')');
-check(result.try2.unlocked === 2 && result.try2.startZone === 2 && /Back to Zone 3/.test(result.try2.msg), 'second failure drops back one zone (' + JSON.stringify(result.try2) + ')');
-check(result.tryZone1.unlocked === 2 && result.tryZone1.tries === 2, 'failing an earlier zone costs no tries');
-check(result.cleanBonus.unlocked === 3 && result.cleanBonus.tries === 3, 'clearing a zone without failing gives 3 tries in the next');
+check(result.normalKeep.unlocked === 3 && result.normalKeep.startZone === 3 && result.normalKeep.msg === '' && !/♥/.test(result.normalKeep.pill), 'Normal: failing your newest zone three times keeps it unlocked, with no tries shown (' + JSON.stringify(result.normalKeep) + ')');
+check(result.try1.tries === 1 && result.try1.unlocked === 3 && /1 try left/.test(result.try1.msg), 'Hardcore: first failure in the newest zone leaves 1 try (' + JSON.stringify(result.try1) + ')');
+check(result.tryZone1.unlocked === 3 && result.tryZone1.tries === 1, 'Hardcore: failing an earlier zone costs no tries (' + JSON.stringify(result.tryZone1) + ')');
+check(result.cleanBonus.unlocked === 3 && result.cleanBonus.tries === 3, 'Hardcore: clearing a zone without failing gives 3 tries in the next');
 check(result.hc.unlocked === 0 && result.hc.startZone === 0 && /Back to Zone 1/.test(result.hc.msg), 'hardcore sends you back to zone 1 (' + JSON.stringify(result.hc) + ')');
 check(result.hcSeparate, 'hardcore progress does not touch normal progress');
 check(result.dailySame, 'the daily jungle is the same on every screen size');
@@ -191,6 +198,9 @@ check(result.grabPlain < 0 && result.grabGinger > 0, 'Ginger: grabs from farther
 for (const [id, lo] of Object.entries(result.abReach)) check(lo >= 0.05, id + ' ability keeps every vine reachable (worst window ' + lo.toFixed(3) + ')');
 check(result.lifeAdd >= 120 && result.hoard, 'run bananas add to lifetime bananas and unlock Banana Hoard (' + result.lifeAdd + ')');
 check(result.runs >= 1 && result.bestN > 0, 'runs and best score are saved');
+check(result.mossSlid >= 0.1, 'mossy vines still leave a fair window after Mango slides down (worst ' + result.mossSlid.toFixed(2) + ')');
+check(result.curve.h32 < 5 && result.curve.h99 <= 18 && result.curve.g99 === 11 && result.curve.g32 === 7, 'difficulty eases in: level 32 is gentle, level 99 needs 11 swings (' + JSON.stringify(result.curve) + ')');
+check(result.slideWin >= 0.12, 'sliding vines leave a wide window (worst ' + result.slideWin.toFixed(2) + ')');
 const hp = result.hap;
 check(hp.supported, 'haptics are detected where the phone can vibrate');
 check(hp.catch === '[12]' || hp.catch === '12', 'a catch gives a short buzz (' + hp.catch + ')');

@@ -180,7 +180,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 11V5a2 2 0 0 1 4 0v5l4 1a2 2 0 0 1 1.6 2.3L18 18a3 3 0 0 1-3 3h-3a4 4 0 0 1-3.2-1.6L5 15"/></svg>Tap to let go, fly, grab the next vine</li>
       <li><svg><use href="#clock"/></svg>Hit the swing goal before time runs out</li>
       <li><svg><use href="#nana"/></svg>Bananas are your score and +2 seconds each</li>
-      <li><svg viewBox="0 0 24 24" fill="#ff8f7a"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>New zone? You get 2 tries to clear it</li>
+      <li><svg viewBox="0 0 24 24" fill="#ff8f7a"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>Reach a new zone and you can start there next time</li>
     </ul>
     <div class="name"><label for="nm">Your name</label><input id="nm" maxlength="14" autocomplete="off" spellcheck="false"></div>
     <div class="modes" role="group" aria-label="Game mode"><button type="button" id="mNormal">Normal</button><button type="button" id="mHard">Hardcore</button><button type="button" id="mDaily">Daily</button></div>
@@ -336,11 +336,11 @@ function grabAt(ax,L,a,px,py){
   return (along>L*0.28&&along<L+18&&perp<GRAB+(AB==='ginger'?10:0))?Math.min(along,L):-1;
 }
 // Sunset Ridge vines slide along a rope rail on the branch
-const anchorX=(v,ph)=>v.x+(v.slide||0)*Math.cos(ph);
+const anchorX=(v,ph)=>v.x-(v.slide||0)*Math.cos(ph);
 // velocity when letting go of vine v at swing phase ph (springy vines launch harder; sliding anchors add their own speed)
 function launchAt(v,r,ph,rate){
   const a=v.A*Math.sin(ph),av=v.A*Math.cos(ph)*rate,k=BOOST*(v.spring?SPRING:1)*(AB==='ninja'?1.06:1);
-  return [r*av*Math.cos(a)*k+KX-(v.slide||0)*Math.sin(ph)*rate,-r*av*Math.sin(a)*k-KY];
+  return [r*av*Math.cos(a)*k+KX+(v.slide||0)*Math.sin(ph)*rate,-r*av*Math.sin(a)*k-KY];
 }
 // One release from v1 at phase ph, with v2 swinging opposite (phase-locked) and v2.wind pushing during flight.
 // Returns the mid-flight point when the catch lands, else null.
@@ -357,20 +357,20 @@ function trial(v1,r1,ph,v2){
 }
 function reachable(v1,v2){
   const n=Math.round(TAU/v1.w*60),pts=[];
-  for(let k=0;k<n;k++){const p=trial(v1,v1.L*.9,v1.w*k/60,v2);if(p)pts.push(p)}
+  for(let k=0;k<n;k++){const p=trial(v1,v1.L*.9,v1.w*k/60,v2);if(p&&(!v1.moss||trial(v1,v1.L*.98,v1.w*k/60,v2)))pts.push(p)} // mossy: must work after sliding down too
   return {frac:pts.length/n,pts};
 }
 // tw: chance of each twist on this vine {spring,slide,wind,moss,snap}
 function makeVine(prev,hard,tw={}){
   let v,r;
-  const need=Math.max(.08,.2-hard*.0045);
+  const need=Math.max(.12,.24-hard*.0045);
   for(let i=0;i<40;i++){
     v={x:prev.x+vrnd(220,Math.min(270+hard*5,(genW||W)*.58))+(prev.spring?vrnd(20,45):0),L:vrnd(150,250)*(genLK||LK),A:vrnd(.5,.8+hard*.004),ph:vrnd(0,TAU),w:TAU/Math.max(1.2,vrnd(1.8,2.6)-hard*.025)};
     if(vr()<(tw.spring||0))v.spring=1;
-    if(vr()<(tw.slide||0))v.slide=vrnd(40,80);
+    if(vr()<(tw.slide||0))v.slide=vrnd(25,50);
     if(vr()<(tw.wind||0))v.wind=(vr()<.5?-1:1)*vrnd(140,300);
     if(vr()<(tw.moss||0))v.moss=1;else if(vr()<(tw.snap||0))v.snap=1;
-    r=reachable(prev,v);if(r.frac>=need)return [v,r];
+    r=reachable(prev,v);if(r.frac>=need*(v.spring||v.slide||v.wind||v.moss||v.snap||prev.spring||prev.slide?1.35:1))return [v,r]; // twisted vines get a wider window
   }
   for(let i=0;i<40;i++){
     v={x:prev.x+vrnd(200,240),L:vrnd(170,230)*(genLK||LK),A:vrnd(.6,.75),ph:vrnd(0,TAU),w:TAU/vrnd(1.9,2.3)};
@@ -391,13 +391,13 @@ const ZONES=[
  {n:'Moonlit Jungle',sky:['#0e1a3a','#1a2a55','#253a6a','#16224a'],glow:'210,225,255',moon:1,far:'#1f3a4a',mid:'#18303c',tr:'#122630',near:'#0f2228',bank:'#0a181c',riv:['#1d4a66','#0b1e2e'],fx:'stars',dark:1,tip:'New: it’s dark! A firefly lights the next vine.'},
  {n:'Firefly Swamp',sky:['#1a2f2a','#24453a','#2f5a44','#1a3326'],glow:'200,255,180',moon:1,far:'#2f5040',mid:'#244034',tr:'#1a3026',near:'#15281f',bank:'#0e1c15',riv:['#2a5a4a','#0f2a22'],fx:'flies',water:1,tip:'New: the swamp rises while you wait. Keep moving!'},
  {n:'Storm Peak',sky:['#4a5568','#3a4458','#2c3446','#1c2230'],glow:'200,210,230',far:'#3a4a4a',mid:'#2c3a3a',tr:'#1f2a2a',near:'#1a2626',bank:'#121a1a',riv:['#355a66','#14262c'],fx:'storm',tw:{snap:.4},tip:'New: cracked vines snap! Let go fast.'},
- {n:'Golden Temple',sky:['#fff2c2','#ffd76a','#f0a830','#a8641c'],glow:'255,250,210',far:'#c2a868',mid:'#8a8a4a',tr:'#5e5a30',near:'#4a5a2a',bank:'#2e3a1a',riv:['#3aa0a0','#185a5a'],fx:'gold',tw:{spring:.2,moss:.15,slide:.2,wind:.2,snap:.15},bats:1,tip:'Everything at once. The Golden Banana is close!'}
+ {n:'Golden Temple',sky:['#fff2c2','#ffd76a','#f0a830','#a8641c'],glow:'255,250,210',far:'#c2a868',mid:'#8a8a4a',tr:'#5e5a30',near:'#4a5a2a',bank:'#2e3a1a',riv:['#3aa0a0','#185a5a'],fx:'gold',tw:{spring:.1,moss:.08,slide:.1,wind:.1,snap:.08},bats:1,tip:'Everything at once. The Golden Banana is close!'}
 ];
 const MEDALS=[{at:25,n:'Bronze',c:'#c9793a',d:'#8a4a1c'},{at:75,n:'Silver',c:'#d9e2ea',d:'#8a97a3'},{at:150,n:'Gold',c:'#ffd23f',d:'#c98a00'},{at:300,n:'Platinum',c:'#bdf0f0',d:'#5fb0b8'},{at:600,n:'Diamond',c:'#9fd8ff',d:'#3a7fd0'}];
 const zoneOf=lv=>Math.min(9,Math.floor((lv-1)/10));
-const goalOf=lv=>5+Math.floor((lv-1)/11);
+const goalOf=lv=>5+Math.floor((lv-1)/15);
 const timeOf=lv=>Math.round(goalOf(lv)*(3.8-1.3*(lv-1)/98)+5);
-const hardOf=lv=>(lv-1)/98*28;
+const hardOf=lv=>18*Math.pow((lv-1)/98,1.6); // eases in: gentle middle zones, hardest at the temple
 
 let S=1,dpr=1,vines=[],nanas=[],mon,camX=0,state='menu',t=0,last=0,muted=false,ac=null;
 let streak=0,level=1,startZone=0,goal=5,swings=0,timeLeft=24,bananas=0,banT=0,floaters=[],parts=[],chomp=null,reason='croc',nearMiss=999,flash=0;
@@ -415,8 +415,8 @@ const dailyZone=()=>dayNum(dailyKey)%4;   // today's jungle rotates through the 
 const K=k=>gm==='hc'?'hc.'+k:gm==='daily'?'daily.'+dailyKey+'.'+k:k;
 let bestN,bestL,unlocked,runs;
 muted=store.get('mute',false);
-// Two tries for your newest zone (three if you cleared the zone before it without failing).
-// Run out and you drop back one zone. Zone 1 has no limit.
+// Hardcore: two tries for your newest zone (three if you cleared the zone before it without failing).
+// Run out and you go back to Zone 1. Normal mode has no tries: zones you reach stay unlocked.
 let tries,triesMax,triesZone,tryResult=null;
 function loadProgress(){
   if(gm==='daily'){
@@ -430,7 +430,7 @@ function loadProgress(){
 }
 loadProgress();
 function saveTries(){store.set(K('tries'),tries);store.set(K('triesMax'),triesMax);store.set(K('triesZone'),triesZone);store.set(K('zone'),unlocked)}
-const onFrontier=()=>unlocked>0&&zoneOf(level)===unlocked;
+const onFrontier=()=>gm==='hc'&&unlocked>0&&zoneOf(level)===unlocked; // only Hardcore has tries
 const hearts=n=>'♥'.repeat(Math.max(0,n));
 // a run that ends, or is abandoned, in your newest zone spends a try
 function useTry(){
@@ -652,7 +652,7 @@ function release(){
 // let go without choosing to: a mossy vine slipped or a cracked vine snapped
 function dropOff(msg){
   const v=vines[mon.on],a=ang(v),av=angV(v);
-  mon.vx=mon.r*av*Math.cos(a)-(v.slide||0)*Math.sin(v.ph)*(v.rate||v.w);mon.vy=-mon.r*av*Math.sin(a);
+  mon.vx=mon.r*av*Math.cos(a)+(v.slide||0)*Math.sin(v.ph)*(v.rate||v.w);mon.vy=-mon.r*av*Math.sin(a);
   mon.spin=rnd(-5,5);mon.from=mon.on;mon.on=-1;nearMiss=999;
   addFloat(msg,mon.x,mon.y-50,'#ff6b4a');
 }
@@ -692,7 +692,7 @@ function update(dt){
     let target=v.L*.9;
     if(mon.grip0>0&&mon.grip>0&&state==='play'){
       mon.grip-=dt;const left=mon.grip/mon.grip0;
-      if(v.moss)target=v.L*(.9+.22*(1-left));
+      if(v.moss)target=v.L*(.9+.08*(1-left));
       if(left<.35&&!mon.warned){mon.warned=true;addFloat(v.moss?'Slipping!':'Cracking!',mon.x,mon.y-50,'#ffb02e');v.moss?SFX.slip():SFX.crack()}
       if(mon.grip<=0){
         if(v.snap){v.broken=true;SFX.crack();shake=Math.max(shake,8);buzz('snap');burst(mon.x,mon.y-40,14,'#7a5a2a',200);dropOff('Snap!')}
@@ -728,7 +728,7 @@ function update(dt){
   if(Z.bats&&playing){
     batT-=dt;
     if(batT<=0){
-      batT=rnd(2,3.4)-zi()*.05;const L=vines[mon.on>=0?mon.on:mon.from].L;
+      batT=rnd(3.4,5);const L=vines[mon.on>=0?mon.on:mon.from].L;
       bats.push({x:camX+W+40,y:AY+rnd(.5,1.15)*L,vx:-rnd(150,230),ph:rnd(0,TAU),hit:false});SFX.bat();
     }
   }
@@ -737,7 +737,7 @@ function update(dt){
     if(!b.hit&&!mon.gone&&mon.on<0&&playing){
       const bx=mon.x+30*Math.sin(mon.rot),by=mon.y+30*Math.cos(mon.rot);
       if(Math.hypot(b.x-bx,b.y-by)<34||Math.hypot(b.x-mon.x,b.y-mon.y)<30){
-        b.hit=true;mon.vx*=.25;mon.vy=Math.max(mon.vy,120);mon.spin=14;shake=Math.max(shake,7);
+        b.hit=true;mon.vx*=.75;mon.vy=Math.max(mon.vy,0);mon.spin=14;shake=Math.max(shake,7);
         SFX.bonk();buzz('bat');addFloat('Bat attack!',mon.x,mon.y-50,'#ff6b4a');
       }
     }
@@ -746,14 +746,14 @@ function update(dt){
   // boss: the croc leaps at the spot where you were hanging
   if(boss&&(playing||state==='dying'))boss.t+=dt;
   if(boss&&playing&&!mon.gone){
-    if(boss.phase==='idle'){boss.next-=dt;if(boss.next<=0){boss.phase='warn';boss.t=0;boss.x=mon.x;boss.top=mon.y-10;boss.warn=Math.max(.7,1.2-zi()*.05-(boss.king?.1:0))*(has('hunter')?1.5:1);SFX.rumble()}}
+    if(boss.phase==='idle'){boss.next-=dt;if(boss.next<=0){boss.phase='warn';boss.t=0;boss.x=mon.x;boss.top=mon.y-10;boss.warn=Math.max(.9,1.5-zi()*.05-(boss.king?.1:0))*(has('hunter')?1.5:1);SFX.rumble()}}
     else if(boss.phase==='warn'){if(boss.t>=boss.warn){boss.phase='leap';boss.t=0;boss.hit=false}}
     else if(boss.phase==='leap'){
       if(!boss.hit&&boss.t>=.26){
         boss.hit=true;SFX.snap();shake=Math.max(shake,9);
         if(Math.abs(mon.x-boss.x)<60&&mon.y>boss.top-45)eaten('boss');
       }
-      if(boss.t>=.95&&state==='play'){boss.phase='idle';boss.next=rnd(1.4,2.6)-zi()*.06-(boss.king?.3:0)}
+      if(boss.t>=.95&&state==='play'){boss.phase='idle';boss.next=rnd(1.9,3)-zi()*.06-(boss.king?.3:0)}
     }
   }
   // frenzy: count down while playing, and pull nearby bananas to Mango
@@ -792,7 +792,7 @@ function update(dt){
 }
 function caught(ni,v,r){
   mon.on=ni;mon.r=Math.max(r,v.L*.45);waitT=0;warnedRise=false;mon.warned=false;
-  const per=TAU/v.w;mon.grip0=mon.grip=(v.snap?per*1.15+.5:v.moss?per*1.35+.6:0)*(has('snow')?1.5:1);
+  const per=TAU/v.w;mon.grip0=mon.grip=(v.snap?per*1.6+.6:v.moss?per*1.7+.6:0)*(has('snow')?1.5:1);
   const perfect=r>v.L*PERF();streak=perfect?streak+1:0;swings++;
   unlock('swing1');bump('swings',1);if(perfect){bump('perfects',1);bump('streak',streak,true);if(streak>=3)unlock('perf3')}
   if(perfect){
@@ -1078,16 +1078,16 @@ function renderZones(){
     const b=document.createElement('button');b.type='button';
     const locked=i>unlocked;b.disabled=locked;b.setAttribute('aria-pressed',i===startZone);
     b.setAttribute('aria-label',locked?'Zone '+(i+1)+' locked':'Start at zone '+(i+1)+', '+zz.n);
-    if(locked)b.innerHTML='<svg><use href="#lock"/></svg>';else if(i===unlocked&&i>0)b.innerHTML='<span>'+(i+1)+'<small>'+hearts(tries)+'</small></span>';else b.textContent=i+1;
+    if(locked)b.innerHTML='<svg><use href="#lock"/></svg>';else if(gm==='hc'&&i===unlocked&&i>0)b.innerHTML='<span>'+(i+1)+'<small>'+hearts(tries)+'</small></span>';else b.textContent=i+1;
     b.addEventListener('click',()=>{startZone=i;store.set(K('startZone'),i);renderZones()});
     z.append(b);
   });
   const zz=ZONES[startZone];
-  $('zl').textContent='Zone '+(startZone+1)+': '+zz.n+' · starts at level '+(startZone*10+1)+(startZone===unlocked&&unlocked>0?' · '+tries+(tries===1?' try':' tries')+' left':'');
+  $('zl').textContent='Zone '+(startZone+1)+': '+zz.n+' · starts at level '+(startZone*10+1)+(gm==='hc'&&startZone===unlocked&&unlocked>0?' · '+tries+(tries===1?' try':' tries')+' left':'');
 }
 function renderModes(){
   $('mNormal').setAttribute('aria-pressed',gm==='normal');$('mHard').setAttribute('aria-pressed',gm==='hc');$('mDaily').setAttribute('aria-pressed',gm==='daily');
-  $('ml').textContent=gm==='hc'?'Hardcore: fail your newest zone twice and you go back to Zone 1. Own leaderboard.':gm==='daily'?'Daily challenge: the same jungle for everyone today. Play as often as you like; your best run today counts. New one at midnight.':'Normal: fail your newest zone twice and you drop back one zone.';
+  $('ml').textContent=gm==='hc'?'Hardcore: fail your newest zone twice and you go back to Zone 1. Own leaderboard.':gm==='daily'?'Daily challenge: the same jungle for everyone today. Play as often as you like; your best run today counts. New one at midnight.':'Normal: every zone you reach stays unlocked. Start from any of them.';
 }
 function setMode(m){if(gm===m&&!(m==='daily'&&dailyKey!==jmDay()))return;gm=m;store.set('mode',m);loadProgress();renderModes();renderZones()}
 function saveName(){
@@ -1628,7 +1628,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.11-1';
+const VERSION='2026.12.12-1';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

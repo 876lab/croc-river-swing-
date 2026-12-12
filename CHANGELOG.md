@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-12: easier middle of the game (owner request)
+
+Players were stuck around level 32. Simulated runs (a player with human reaction times, timing wobble and the odd hesitation) showed the game got much harder from level 21. In the simulation only 1–2% of runs finished zones 3 and 4. Now about 55% do, and the game gets harder gradually through to the temple.
+- Mossy vines (Misty Falls) were unfair: Mango slid far down while hanging, which shrank the working window by about 40%, and the reachability check never tested that. He now slides less, and the check tests the slid-down grip.
+- Sliding vines (Sunset Ridge) pulled their anchor backward just as you let go. They now move with your swing and slide about half as far.
+- A gentler difficulty curve: gaps, swing speed and timing windows ease in through the middle zones, and the top difficulty is lower. Every vine has a wider guaranteed window (more again for twisted vines). Late levels need fewer swings (11 at most, was 13).
+- Mossy and cracked vines hold a little longer. Bats are rarer and knock Mango off course instead of stopping him dead. The temple mixes in fewer twisted vines.
+- Boss levels: a longer warning before the croc leaps, and fewer leaps.
+- Normal mode has no tries now: a zone you reach stays unlocked, so failing no longer sends you back a zone. Hardcore keeps its 2 tries and the drop back to Zone 1.
+- The Daily Challenge layout changes with the new curve (still the same for everyone each day). Scores may run higher from now on.
+
 ## 2026-12-11
 
 - Phone buzz (haptics): a light buzz when Mango catches a vine, a double buzz on a perfect, a long one for Banana Frenzy and level clears, and a strong one on a chomp, snapped vine or bat hit. Only in real runs, never on the menu. Turn it off with "Buzz on/off" in the pause menu (remembered on the device). Android phones vibrate. iPhones get a light tick only on iOS versions that allow it, because iPhone Safari doesn't let web pages vibrate.

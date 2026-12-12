@@ -64,6 +64,8 @@ The owner lives in Jamaica and plays on his iPhone. He wants a game people keep 
 - [x] **Missions and achievements (done 2026-12-08: 3 seeded daily missions, 16 awards):** 10–15 goals, such as "3 perfects in a row", "grab a golden banana" or "clear a zone without dropping". Show progress on the menu and reward with cosmetic unlocks.
 - [x] **Monkey skins (done 2026-12-08: 10 skins):** cosmetic monkeys unlocked with lifetime bananas. This lays the groundwork for future optional paid cosmetics.
 - [x] **Haptics (done 2026-12-11):** buzz on catches, perfects, Frenzy, level clears, snaps, bat hits and chomps, with a "Buzz on/off" switch in the pause menu (`crocSwing.haptics`). Android uses `navigator.vibrate`; iPhone Safari has no vibrate, so it flicks a hidden switch, which ticks only on iOS versions that allow it (reportedly blocked from iOS 26.5). The switch is hidden on devices with neither.
+- [x] **Owner request (done 2026-12-12): make the middle of the game fair.** Mossy and sliding vine fixes, gentler curve, softer bats and bosses, no tries in Normal.
+- [ ] **Owner to decide: one free save per run.** The first fall in a run, Mango grabs the vine again instead of being eaten. Biggest effect on how far people get, but it changes how scores compare with older ones.
 - [ ] **"Next to beat" (goal-gradient, research 2026-12-11):** on the results screen and leaderboard, show the score just above yours on the board you played ("12 more to pass Kemar"), not only #1. Leaderboards work like a hidden goal, and the next spot up is a closer, more motivating one.
 - [ ] **Gentle weekly streak (research 2026-12-11):** "Play 4 of 7 days this week" with a small cosmetic reward, one free "banana shield" repair per week, and never a "streak lost" message. Store it in `crocSwing.prog` with a default. Broken streaks shown prominently make people quit; repairable ones don't.
 - [ ] **Head-start progress bars:** zone and mission progress bars that start part-filled (for example, counting the level you start on), so the goal looks closer (goal-gradient effect).
@@ -100,6 +102,13 @@ Be honest in summaries: a game that runs in the browser can never be made cheat-
 - [ ] **Mango plush (teddy).** Don't pay for stock up front: use a pre-order campaign so it's only made if enough people buy. Options: Makeship (crowdfunded plush campaigns, they help design it) or Fourthwall (300-unit minimum per design, sample about $150–200, pre-orders up to 3 weeks). Before applying: a plush reference sheet of Mango (front, side, back, colours) drawn from the game art, and a player count large enough to sell about 300. Use the stats page to judge when the audience is big enough.
 
 ## Notes from runs
+
+- 2026-12-12 (owner request: players stuck around level 32): Rebalanced with a simulated human-like player run through the real game code.
+  - **Before (share of runs finishing each zone):** zones 1–2 about 50%, zones 3–4 about 2%, zone 5 and later about 5% or less.
+  - **Causes:** mossy vines (unfair slide), sliding vines (anchor pulled back on release), bats (near-certain death), a steep curve around level 21, and the Normal drop-back rule.
+  - **After:** zones 1–4 55–70%, zones 5–7 about 30%, zones 8–9 11–16%. The temple is still very hard (a few in 200 simulated runs win from level 91); tune it with real data if players reach it.
+  - **Check against real data:** the stats page's "where runs end" chart.
+  - **Next for retention:** an optional "one free save per run" (owner to decide; it changes score comparisons), then "Next to beat".
 
 - 2026-12-11 (weekly run): Researched retention, ad prices and sponsor and children's ad rules (RESEARCH.md). Built haptics with a Buzz on/off switch in the pause menu. On iPhone, web pages can't vibrate; the hidden-switch tick works only on some iOS versions, so the owner may feel nothing on his phone (Android players will). Fixed a flaky cleanup in tests/server.js (no server code changed). Added three Stage 1 ideas from the research: "Next to beat", a gentle weekly streak, and head-start progress bars. Next run: "Next to beat".
 
