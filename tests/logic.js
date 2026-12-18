@@ -150,6 +150,20 @@ __vib.length=0;start();state='menu';for(let f=0;f<10;f++)update(dt);{const ni=mo
 document.getElementById('hap1').listeners.click();out.hap.saved=localStorage.getItem('crocSwing.haptics');
 __vib.length=0;start();for(let f=0;f<10;f++)update(dt);{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L)}eaten('fall');flush();out.hap.off=__vib.length;out.hap.label=document.getElementById('hap1').textContent;
 document.getElementById('hap1').listeners.click();out.hap.backOn=hapOn&&document.getElementById('hap1').textContent==='Buzz on';
+// "Next to beat" (2026-12-18): the closest score above yours, ties handled, nothing when alone or on 0
+{const R=[{id:'a',name:'Kemar',bananas:120},{id:'b',name:'Gilly',bananas:90},{id:'me',name:'Me',bananas:78},{id:'c',name:'Tash',bananas:50}];
+ out.ntb={mid:nextToBeat(R,'me',78),off:nextToBeat(R.filter(r=>r.id!=='me'),null,60),
+  top:nextToBeat([{id:'me',name:'Me',bananas:200},{id:'a',name:'K',bananas:120}],'me',200),
+  tieAhead:nextToBeat([{id:'me',name:'Me',bananas:80},{id:'b',name:'G',bananas:80}],'me',80),
+  tieBehind:nextToBeat([{id:'b',name:'G',bananas:80},{id:'me',name:'Me',bananas:80}],'me',80),
+  tieNew:nextToBeat([{id:'a',name:'K',bananas:120},{id:'b',name:'G',bananas:80}],null,80),
+  alone:nextToBeat([{id:'me',name:'Me',bananas:50}],'me',50),zero:nextToBeat(R,null,0)};
+ setMode('normal');store.set('runs',[]);dbState='ok';uid='me';board.week=R;state='over';bananas=78;showRank();out.ntb.over=document.getElementById('ntb').textContent;
+ bananas=90;showRank();out.ntb.one=document.getElementById('ntb').textContent;
+ bananas=5;store.set('runs',[{name:'Me',bananas:100,level:5,at:Date.now()}]);showRank();out.ntb.unsent=document.getElementById('ntb').textContent;
+ store.set('runs',[]);view='week';renderBoard();out.ntb.board=document.getElementById('bntb').textContent;
+ board.week=[{id:'me',name:'Me',bananas:300},...R.filter(r=>r.id!=='me')];renderBoard();out.ntb.boardTop=document.getElementById('bntb').textContent;
+ dbState='off';renderBoard();out.ntb.offline=document.getElementById('bntb').textContent;showRank();out.ntb.overOff=document.getElementById('ntb').textContent;}
 __out(out);
 `;
 let result;
@@ -220,6 +234,18 @@ check(/\[40,30,90\]/.test(hp.chomp), 'a chomp gives a strong buzz (' + hp.chomp 
 check(hp.menu === 0, 'the menu’s background monkey never buzzes');
 check(hp.saved === 'false' && hp.off === 0 && hp.label === 'Buzz off', 'Buzz off stops every buzz and is remembered (' + JSON.stringify(hp) + ')');
 check(hp.backOn, 'Buzz can be turned back on');
+const nt = result.ntb, j = JSON.stringify;
+check(nt.mid && nt.mid.need === 13 && nt.mid.name === 'Gilly' && nt.mid.rank === 2, 'next to beat is the player just above you, not #1 (' + j(nt.mid) + ')');
+check(nt.off && nt.off.need === 31 && nt.off.name === 'Gilly', 'next to beat works before your score is on the board (' + j(nt.off) + ')');
+check(nt.top && nt.top.top, 'top of the board says so (' + j(nt.top) + ')');
+check(nt.tieAhead && nt.tieAhead.top && nt.tieBehind.need === 1 && nt.tieBehind.name === 'G' && nt.tieNew.need === 1 && nt.tieNew.name === 'G', 'ties: 1 more passes a player ranked level and ahead (' + j([nt.tieAhead, nt.tieBehind, nt.tieNew]) + ')');
+check(nt.alone === null && nt.zero === null, 'nothing to beat when alone on the board or on 0 bananas');
+check(nt.over === '🎯 13 more bananas to pass Gilly for #2 this week', 'results screen shows who to pass next (' + nt.over + ')');
+check(nt.one === '🎯 1 more banana to pass Gilly for #2 this week', 'one banana reads as singular (' + nt.one + ')');
+check(/21 more bananas to pass Kemar for #1/.test(nt.unsent), 'a better run saved on this device counts toward next to beat (' + nt.unsent + ')');
+check(nt.board === '🎯 13 more bananas to pass Gilly for #2 this week', 'the leaderboard shows who to pass next (' + nt.board + ')');
+check(nt.boardTop === '👑 You’re #1 this week. Keep the lead!', 'the leaderboard says when you lead (' + nt.boardTop + ')');
+check(nt.offline === '' && nt.overOff === '', 'no next-to-beat line when the shared board is unreachable');
 
 const bad = checks.filter(c => !c[0]).length;
 console.log(`logic: ${checks.length - bad}/${checks.length} passed`);

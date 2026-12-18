@@ -208,6 +208,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .trl.out{color:#ff8f7a}
 .zones small{display:block;font-size:11px;line-height:1;color:#ff8f7a;letter-spacing:1px}
 .rank{font-weight:700;font-size:14px;opacity:.9;min-height:21px}
+.ntb{display:table;margin:4px auto 2px;padding:6px 12px;border-radius:12px;background:rgba(255,176,46,.16);color:var(--ink);font-weight:800;font-size:15px;line-height:1.3;text-align:center;max-width:100%}
+.ntb:empty{display:none}
 .new{display:inline-block;background:#ff6b4a;color:#fff;font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;margin-top:4px}
 .new[hidden]{display:none}
 </style>
@@ -240,6 +242,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="nudge" id="nudge"></div>
     <div class="trl" id="trl"></div>
     <div class="rank" id="rk"></div>
+    <div class="ntb" id="ntb" aria-live="polite"></div>
     <div class="row"><button class="btn" id="again">Swing again</button></div>
     <div class="row"><button class="ghost share" id="share">Share score</button><button class="ghost" id="oBoard">Leaderboard</button><button class="ghost" id="oMenu">Main menu</button></div>
     <div class="row sm"><a class="kofi" href="https://ko-fi.com/mangothemonkey" target="_blank" rel="noopener">🍌 Buy Mango a banana</a></div>
@@ -307,6 +310,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <h2>Top bananas</h2>
     <div class="tabs" role="group" aria-label="Which leaderboard"><button type="button" id="tabD">Today</button><button type="button" id="tabW">This week</button><button type="button" id="tabN">All time</button><button type="button" id="tabH">Hardcore</button></div>
     <div class="bsub" id="bsub">Most bananas in a single run</div>
+    <div class="ntb" id="bntb"></div>
     <ul class="list" id="list"></ul>
     <div class="note" id="bnote"></div>
     <div class="row"><button class="btn" id="bClose">Back</button></div>
@@ -1036,8 +1040,37 @@ function renameRemote(){
   });
 }
 const rankIn=k=>{const i=board[k].findIndex(r=>r.id===uid);return i>=0?i+1:0};
+// "Next to beat" (goal-gradient): the score just above yours is a closer, more motivating goal than #1.
+// rows: a shared board sorted by bananas; me: your id on it (or null); score: your best on that board.
+// Returns {need,name,rank} for the closest player ahead, {top:true} if nobody is ahead, or null.
+function nextToBeat(rows,me,score){
+  if(!rows||!(score>0))return null;
+  const mi=rows.findIndex(r=>r.id===me&&r.bananas===score),others=rows.filter(r=>r.id!==me);
+  if(!others.length)return null;
+  let t=-1;
+  rows.forEach((r,i)=>{
+    if(r.id===me)return;
+    const ahead=r.bananas>score||(r.bananas===score&&mi>=0&&i<mi)||(r.bananas===score&&mi<0);
+    if(ahead&&(t<0||r.bananas<rows[t].bananas||(r.bananas===rows[t].bananas&&i>t)))t=i;
+  });
+  if(t<0)return {top:true};
+  return {need:rows[t].bananas-score+1,name:rows[t].name,rank:t+1};
+}
+const BWORD={daily:'today',week:'this week',normal:'all time',hc:'in Hardcore'};
+function ntbText(k,r){
+  if(!r)return '';
+  if(r.top)return '👑 You’re #1 '+BWORD[k]+'. Keep the lead!';
+  return '🎯 '+r.need+' more '+(r.need===1?'banana':'bananas')+' to pass '+r.name+' for #'+r.rank+' '+BWORD[k];
+}
+// your best on board k: the board's row for you, or a better run saved on this device (not sent yet)
+function myBestOn(k,extra=0){
+  const row=uid?board[k].find(r=>r.id===uid):null;
+  return Math.max(extra,row?row.bananas:0,...localRows(k).map(r=>clean(r).bananas));
+}
+const boardOf=m=>m==='daily'?'daily':m==='hc'?'hc':'week';
 function showRank(){
-  const rk=$('rk');
+  const rk=$('rk'),nt=$('ntb');
+  if(dbState==='ok'&&state==='over'){const k=boardOf(gm);nt.textContent=ntbText(k,nextToBeat(board[k],uid,myBestOn(k,bananas)))}else nt.textContent='';
   if(dbState!=='ok'||!uid){rk.textContent='';return}
   if(gm==='daily'){const r=rankIn('daily');rk.textContent=r?'Today’s rank #'+r+' of '+board.daily.length:''}
   else if(gm==='hc'){const r=rankIn('hc');rk.textContent=r?'Hardcore rank #'+r:''}
@@ -1056,6 +1089,7 @@ function renderBoard(){
   for(const v of VIEWS)$(TAB_IDS[v]).setAttribute('aria-pressed',view===v);
   const shared=dbState==='ok',rows=shared?board[view]:localRows(view).map(clean);
   $('bsub').textContent=shared?SUBS[view]:SUBS[view].split(' · ')[0]+' · your runs on this device';
+  $('bntb').textContent=shared?ntbText(view,nextToBeat(rows,uid,myBestOn(view))):'';
   if(!rows.length){const li=document.createElement('li');li.className='empty';li.style.display='block';li.textContent=dbState==='loading'?'Loading the leaderboard…':view==='hc'?'No hardcore scores yet. Brave enough?':view==='daily'?'Nobody has played today’s challenge yet. Be first!':view==='week'?'No runs this week yet. This week is anyone’s!':'No scores yet. Be the first banana king!';list.append(li)}
   rows.slice(0,50).forEach((r,i)=>{
     const li=document.createElement('li');if(shared&&r.id===uid)li.className='me';
@@ -1693,7 +1727,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.12-2';
+const VERSION='2026.12.18-1';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){

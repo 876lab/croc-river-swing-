@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18: "Next to beat"
+
+- Results screen: under your rank, a line shows the closest player ahead of you on the board you just played and how many bananas you need to pass them. For example, "🎯 13 more bananas to pass Gilly for #2 this week". The board is This week for Normal, Today for the Daily and Hardcore for Hardcore. If nobody is ahead, it says "👑 You're #1 this week. Keep the lead!".
+- Leaderboard: the same line for whichever tab you're viewing.
+- Uses your best on that board, including a better run saved on this phone that hasn't been sent yet. Ties count fairly (1 more banana passes someone level with you and ranked ahead). Nothing shows when you're alone on the board or the leaderboard can't be reached. No server or saved-data changes.
+- Why: nearby goals push players harder than #1 alone, especially players lower down the board (Na & Han 2023), and players like seeing the full board too (Lessel et al. 2022). So we kept the full board and added the next spot up.
+- Tests: logic checks for who to pass, ties, singular wording, unsent runs and offline. A browser check with a stand-in leaderboard server confirms the line on both screens and that the results screen still fits a 390 px phone.
+- Research: see RESEARCH.md (2026-12-18). Sources: Lessel et al. 2022 (CHI PLAY), Na & Han 2023 (Internet Research), Finserås et al. 2021, Pocket Gamer and Trusted Reviews (Crossy Road), Sensor Tower via GameDev Reports, CrazyGames docs, Global Games Forum (Wooga), denis-obrien.com (Digicel GameNation), MacRumors (Texas SB 2420), FTC.
+
 ## 2026-12-12 (later): livelier crocs and Mango (owner request)
 
 - Crocs: bigger and out in the river, with a proper snout, back ridges, a wagging tail, yellow slit eyes that blink, and ripples. They patrol slowly and lift their jaws, showing their teeth, when Mango flies low over them.

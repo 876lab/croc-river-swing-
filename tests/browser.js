@@ -80,6 +80,49 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
     check(errors.length === 0, 'no page errors (' + errors.join(' | ') + ')');
     await ctx.close();
   }
+  // "Next to beat" with a stand-in leaderboard server (no real network): the board and results show who to pass next
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+    const fake = { week: [{ id: 'k1', name: 'Kemar', bananas: 400, level: 30 }, { id: 'g1', name: 'Gilly', bananas: 250, level: 22 }, { id: 't1', name: 'Tash', bananas: 30, level: 4 }] };
+    for (const b of ['normal', 'hc', 'daily']) fake[b] = fake.week.map(r => ({ ...r }));
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' };
+    await ctx.route(/^https:\/\/157[.-]245[.-]98[.-]232.*/, async route => {
+      const req = route.request(), u = new URL(req.url());
+      const send = o => route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (u.pathname === '/health') return send({ ok: true, today: '2026-12-18' });
+      if (u.pathname === '/scores' && req.method() === 'GET') { const b = u.searchParams.get('board') || 'normal'; return send({ scores: [...fake[b]].sort((a, c) => c.bananas - a.bananas) }); }
+      if (u.pathname === '/scores') {
+        const d = JSON.parse(req.postData() || '{}'), list = fake[d.board] || fake.normal, me = list.find(r => r.id === 'me1');
+        const best = me && me.bananas >= d.bananas ? me : { id: 'me1', name: d.name, bananas: d.bananas, level: d.level };
+        if (!me) list.push(best); else Object.assign(me, best);
+        if (d.board === 'normal') { const w = fake.week.find(r => r.id === 'me1'); if (!w) fake.week.push({ ...best }); else if (best.bananas > w.bananas) Object.assign(w, best); }
+        return send({ best });
+      }
+      return send({});
+    });
+    await ctx.addInitScript(() => { if (!localStorage.getItem('crocSwing.runs')) localStorage.setItem('crocSwing.runs', JSON.stringify([{ name: 'Tester', bananas: 42, level: 3, at: Date.now() }])); });
+    const pg = await ctx.newPage();
+    const errors = [];
+    pg.on('pageerror', e => errors.push(String(e)));
+    await pg.goto(url); await pg.waitForTimeout(800);
+    await pg.click('#toBoard');
+    await pg.waitForFunction(() => /to pass/.test(document.getElementById('bntb').textContent), null, { timeout: 8000 }).catch(() => {});
+    const bt = await pg.innerText('#bntb').catch(() => '');
+    check(/more bananas to pass Gilly for #2 this week/.test(bt), 'leaderboard shows the next player to pass (' + bt + ')');
+    await pg.screenshot({ path: path.join(OUT, 'board-next-to-beat.png') });
+    await pg.click('#bClose');
+    await pg.click('#start'); await pg.waitForTimeout(300);
+    for (let i = 0; i < 40 && !(await pg.isVisible('#over')); i++) { await pg.mouse.click(200, 420); await pg.waitForTimeout(450); }
+    await pg.waitForTimeout(2000);
+    const ot = await pg.innerText('#ntb').catch(() => '');
+    check(await pg.isVisible('#over') && /to pass (Gilly|Kemar) for #[12] this week|You’re #1 this week/.test(ot), 'results screen shows who to pass next (' + ot + ')');
+    const fits = await pg.evaluate(() => { const c = document.querySelector('#over .card').getBoundingClientRect(); return c.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1; });
+    check(fits, 'results screen with the next-to-beat line still fits a 390 px phone');
+    await pg.screenshot({ path: path.join(OUT, 'over-next-to-beat.png') });
+    check(errors.length === 0, 'no page errors with the leaderboard on (' + errors.join(' | ') + ')');
+    await ctx.close();
+  }
   await browser.close();
   const bad = checks.filter(c => !c).length;
   console.log(`browser: ${checks.length - bad}/${checks.length} passed (screenshots in tests/out/)`);
