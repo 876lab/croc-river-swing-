@@ -131,3 +131,52 @@ Sources: gamedevreports.substack.com/p/gameanalytics-mobile-and-pc-game · gamed
 - **Children's privacy law (COPPA):** nothing new this week beyond the 2025 amendments noted on 2026-12-11. The FTC's Genshin Impact order also requires parental consent for loot-box purchases by under-16s. We have no loot boxes and never will.
 
 Sources: umtl.cs.uni-saarland.de/paper_preprints/Lessel-AbsoluteOrRelative.pdf (Lessel et al., CHI PLAY 2022 EA) · emerald.com/insight/content/doi/10.1108/intr-12-2021-0897 (Na & Han 2023) · link.springer.com/article/10.1007/s11469-019-00070-9 (Finserås et al. 2021) · pocketgamer.biz/crossy-road-sharing-retention · trustedreviews.com/news/crossy-road-app-racks-up-10m-in-just-three-months-2931490 · gamedevreports.substack.com/p/sensor-tower-mobile-game-ad-monetization · docs.crazygames.com/resources/ad-monetization-guide · globalgamesforum.com/ctv/how-wooga-turned-rewarded-ads-into-an-80-engagement-machine · denis-obrien.com/latest-news/digicel-gamenation-promote-e-sports-in-the-caribbean · macrumors.com/2026/06/03/apple-app-store-texas-sb-2420 · ftc.gov/business-guidance/blog/2025/01/level-tips-businesses-ftcs-settlement-genshin-impact-developer-hoyoverse
+
+## 2026-12-25: streak design, getting paid from Jamaica, new children's privacy actions
+
+### What keeps people playing
+
+- **A goal with a built-in "spare" works better than an easy or a hard goal.** Sharif & Shu (*Journal of Marketing Research* 2017) ran a month-long step challenge (270+ adults) where some people got a few allowed skips ("emergency reserves").
+  - The reserve groups reached their goal up to 40% more often than people with an easy goal or a hard goal.
+  - After missing a day, 55% of people with weekly skips got back on track the next day, against 47% with monthly skips, 44% with an easy goal and 37% with a hard goal.
+  - **Evidence:** moderate (randomised, but adults and a modest sample).
+  - **For us:** this is the banana shield. A hard-ish goal (4 days) with one weekly spare (3 days still keeps the streak) matches the best-performing design. **Built this run.**
+- **Flexible days beat fixed days.** Beshears, Milkman et al. (*Management Science* 2021, 2,508 Google employees) paid people for gym visits. Paying for a visit on any day gave 0.19 more visits a week than paying only within a fixed time window. After the payments ended, the flexible groups were 12 points more likely to keep going weekly.
+  - **Evidence:** strong for adult habits, but indirect for games.
+  - **For us:** "any 4 of 7 days" instead of "every day".
+- **Duolingo's own tests.** Letting learners hold 2 streak freezes instead of 1 raised daily users by 0.38%. Making a single lesson enough to keep the streak raised 14-day retention by 3.3% and the number of people on 7-day-plus streaks by over 40%.
+  - **Evidence:** moderate. These are large tests, but Duolingo publishes no methods.
+  - **For us:** keep the bar low (one caught vine counts the day), and give a spare.
+- **Children's apps often use "lures".** Radesky et al. (*JAMA Network Open* 2022) coded the 133 apps that 160 children aged 3–5 used most. 65% used manipulative designs to keep children playing, such as daily-reward pressure, timers and characters urging them on. Children from lower-income homes saw more of them.
+  - **Evidence:** moderate (peer-reviewed, exploratory).
+  - **For us:** our streak never nags, has no timer, never says "streak lost" and gives no bigger reward for playing longer in a day. It is never sold and never tied to an ad.
+- **GameAnalytics 2026 (16,262 mobile games)** adds that the top quarter of games keep 6–7% of players at day 7, and the median keeps about 0.7% at day 30. This is consistent with the 2026-12-11 notes.
+
+### Money: realistic numbers
+
+- **Browser games earn well per visit.** Nitro, an ad seller, studied 4.17 billion sessions (Jan–Jul 2026). Browser games earned 9.7% of its ad money from 4.1% of its sessions, the best per session of 8 site types, and US visits earned 57% more than average.
+  - **Evidence:** thin to moderate. It is an ad seller's own report, read through a trade write-up.
+- **Poki's State of Web Gaming 2026** (survey of 2,000 weekly web players in the US and UK, plus 400 developers): 37% play several times a day, 46% have quit a mobile game because it loaded slowly, and 62% later bought or downloaded a game they first tried on the web. It gives no revenue figures.
+  - **For us:** fast loading matters. Our single-file game is a strength, so keep it small.
+- **AppsFlyer 2026:** casual games earn about US$0.55 per player from ads by day 90 and US$1.34 from purchases. Paying players spend about US$7.26 on average. **Moderate** evidence (large data set, read through a summary).
+- **Getting paid from Jamaica (checked on each company's own pages):**
+  - **Stripe** doesn't support businesses in Jamaica.
+  - **PayPal** lets Jamaican accounts send, receive and withdraw.
+  - **Ko-fi** works with PayPal when Stripe isn't available. It takes 0% of one-time tips on the free plan, and 5% of shop sales and memberships. PayPal's own fees (about 3% plus US$0.30) come on top.
+  - **Lemon Squeezy** lists Jamaica, but it no longer takes new sellers and closes on 31 March 2027. Avoid it.
+  - **itch.io** pays out by PayPal or Payoneer ($5 minimum, a one-time $3 identity check). It withholds 30% US tax by default for non-US sellers. We could not confirm whether Jamaica's tax treaty lowers that.
+  - **Recommendation:** the "Supporter pack" is most practical as a Ko-fi shop item paid through PayPal. Sell a fixed-price cosmetic (an exclusive skin) and deliver an unlock code. Ko-fi keeps 5%. No new accounts are needed beyond what the owner already has.
+
+### Sponsors, and ads where children may play
+
+- **FTC warning letters (22 December 2026).** The FTC warned four apps and sites that may be aimed at children. Their privacy notices didn't say how long data is kept, or how ID numbers (cookie IDs, IP addresses, device IDs) are used and kept away from behaviour-based ads. Fines can reach US$53,088 per violation. Several reports say the FTC and states also sued Roblox the same day; we didn't read the filing.
+  - **Evidence:** strong (the FTC's own letter template, plus several news reports).
+  - **For us:** we collect almost nothing. But the game does store a random device ID and sends anonymous play counts, and the leaderboard keeps names. A short, plain "What this game stores" note (what, why and how long) would cover exactly what these letters asked for. It is added to the backlog.
+- **FTC age-check policy (February 2026):** the FTC won't pursue general-audience sites that collect data only to check a player's age, under set conditions. This is not needed by us today.
+- **UK:** the privacy regulator (ICO) is reviewing 10 popular mobile games for default privacy settings and targeted ads. Its Children's Code covers any service UK children are likely to use, wherever the publisher is. The UK ad rules (ASA/CAP) say brand placements in games aimed at under-12s need a prominent label at the moment children see them.
+  - **For us:** keep sponsor cards outside play, labelled "Sponsored", as planned.
+- **Jamaica:** no law on children's online ads has been passed. In January 2026 the Broadcasting Commission proposed penalties for technology that harms children, with "safety by design", but gave no details or dates. **Evidence:** thin (a proposal only).
+- **Local brands are active in gaming.** Red Bull, EA Sports and PlayStation ran university football-game qualifiers in Jamaica in October 2026. This adds to the Digicel, Pizza Hut and SportsMax prizes noted on 2026-12-18. **We still found no published prices for sponsoring a small game.**
+  - **Recommendation:** price a "This week's River Cup presented by …" slot from the stats page's weekly player count. It could be a flat weekly fee or a prize, with one labelled card and no tracking.
+
+Sources: anderson-review.ucla.edu/emergency-reserves (Sharif & Shu) · pmc.ncbi.nlm.nih.gov/articles/PMC8734590 (Beshears, Milkman et al. 2021) · blog.duolingo.com/how-duolingo-streak-builds-habit · blog.duolingo.com/improving-the-streak · pmc.ncbi.nlm.nih.gov/articles/PMC9206186 (Radesky et al. 2022) · gamedevreports.substack.com/p/gameanalytics-mobile-and-pc-game · ppc.land/browser-games-generate-9-7-of-nitro-network-earnings-on-4-1-of-sessions · poki.com/blog/state-of-web-gaming-report-2026 · gamedevreports.substack.com/p/appsflyer-app-monetization-in-2026 · stripe.com/global · developer.paypal.com/payouts/supported-features · help.ko-fi.com (Stripe availability; fees) · docs.lemonsqueezy.com/help/getting-started/supported-countries · itch.io/docs/creators/payments · ftc.gov/system/files/ftc_gov/pdf/coppa-notice-deficiencies-warning-letter-template.pdf · ppc.land/ftc-warns-four-firms-over-what-their-kids-privacy-notices-leave-out · ftc.gov (COPPA age verification policy statement, Feb 2026) · davispolk.com (COPPA obligations) · freeths.co.uk (ICO mobile games review 2026) · asa.org.uk/advice-online/recognising-ads-children.html · jamaica-gleaner.com/article/news/20260128 · caribbeannationalweekly.com (Red Bull Wings Cup Jamaica)

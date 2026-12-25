@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-25: gentle weekly streak
+
+- New weekly goal: play on 4 days in a week (Monday to Sunday, Jamaica time) for +60 lifetime bananas. A day counts as soon as Mango catches a vine in any mode.
+- Banana shield: if you finish a week on 3 days, the shield covers the missing day and your streak carries on. You get a new shield every Monday. The game tells you once, kindly, when the shield saved your streak.
+- Streak: the menu shows "🗓️ This week: 2 of 4 days · 🔥 3 weeks in a row". The Missions tab has a weekly card with the seven days, a progress bar, the shield and your best streak. A short week quietly starts fresh. There is never a "streak lost" message, no timer and nothing to buy.
+- Two new awards (21 in all): Jungle Regular (play 4 days in one week) and Jungle Habit (hit the week goal 4 weeks in a row).
+- Saved in `crocSwing.prog` with defaults, so older saves load as they are. No server or leaderboard changes.
+- Menu spacing is a touch tighter, so the new line fits on a 390×760 phone without scrolling.
+- Why: broken streaks shown prominently make people quit, and repairable ones don't (Silverman & Barasch). Goals with a built-in spare beat both easy and hard goals (Sharif & Shu 2017). "Any 4 days" beats fixed days (Beshears, Milkman et al. 2021). Many children's apps use pressure tactics, so this one has none (Radesky et al. 2022).
+- Tests: 12 logic checks and 6 browser checks. They cover: day counting (once per day, never by the menu's monkey), the 4th-day reward and award, the shield, a fresh start after a short or missed week with no "lost" wording, Jungle Habit, saving, the weekly card at 390 px, and the menu fitting a 760 px screen.
+- Research: see RESEARCH.md (2026-12-25). Sources: Sharif & Shu (UCLA Anderson Review), Beshears et al. 2021 (PMC), Duolingo blog, Radesky et al. 2022 (PMC), GameAnalytics and AppsFlyer via GameDev Reports, Nitro via PPC Land, Poki State of Web Gaming 2026, Stripe, PayPal, Ko-fi, Lemon Squeezy and itch.io help pages, FTC (COPPA warning letter template, age-check policy statement), Davis Polk, Freeths (ICO), ASA, Jamaica Gleaner, Caribbean National Weekly.
+
 ## 2026-12-18: "Next to beat"
 
 - Results screen: under your rank, a line shows the closest player ahead of you on the board you just played and how many bananas you need to pass them. For example, "🎯 13 more bananas to pass Gilly for #2 this week". The board is This week for Normal, Today for the Daily and Hardcore for Hardcore. If nobody is ahead, it says "👑 You're #1 this week. Keep the lead!".

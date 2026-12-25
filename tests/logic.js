@@ -164,6 +164,35 @@ document.getElementById('hap1').listeners.click();out.hap.backOn=hapOn&&document
  store.set('runs',[]);view='week';renderBoard();out.ntb.board=document.getElementById('bntb').textContent;
  board.week=[{id:'me',name:'Me',bananas:300},...R.filter(r=>r.id!=='me')];renderBoard();out.ntb.boardTop=document.getElementById('bntb').textContent;
  dbState='off';renderBoard();out.ntb.offline=document.getElementById('bntb').textContent;showRank();out.ntb.overOff=document.getElementById('ntb').textContent;}
+// gentle weekly streak (2026-12-25): 4 of 7 days, a banana shield covers one missed day, never a "lost" message
+{const W0=jmWeek(),T=jmDay(),others=[0,1,2,3,4,5,6].map(i=>weekAdd(W0,i)).filter(d=>d!==T);const wk={};const notes=()=>noteQ.splice(0).join(' | ');
+ // old saves without the new fields still load
+ prog.wk=undefined;prog.wstreak=0;prog.wbest=0;prog.wdone=0;state='menu';wk.fresh=JSON.stringify(weekState());wk.freshOk=prog.wk.w===W0&&prog.wk.d.length===0;
+ // the menu's background monkey never counts a day
+ start();state='menu';{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L*.5)}wk.menuDays=prog.wk.d.length;
+ // a real catch counts today once, however many catches
+ setMode('normal');start();for(let f=0;f<5;f++)update(dt);noteQ.length=0;
+ for(let k=0;k<3;k++){const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L*.5)}wk.today=prog.wk.d.slice();wk.day1note=notes();
+ // the 4th day pays 60 lifetime bananas, starts the streak and unlocks Jungle Regular
+ prog.wk={w:W0,d:others.slice(0,3)};prog.wstreak=0;delete prog.ach.week1;const l0=prog.life;
+ {const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L*.5)}wk.goal={paid:prog.life-l0,streak:prog.wstreak,done:prog.wdone,award:!!prog.ach.week1,note:notes()};
+ // the 3rd day says one more to go
+ prog.wk={w:W0,d:others.slice(0,2)};{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L*.5)}wk.day3note=notes();
+ // last week on 3 days: the shield keeps the streak and says so once, kindly
+ state='menu';prog.wk={w:weekAdd(W0,-7),d:[1,2,3].map(i=>weekAdd(W0,i-7))};prog.wstreak=2;prog.wbest=2;weekState();wk.shield={streak:prog.wstreak,best:prog.wbest,note:prog.wnote};
+ renderProgBtn();wk.shield.msg=notes();wk.shield.once=prog.wnote===null;renderProgBtn();wk.shield.again=notes();wk.line=document.getElementById('wkl').textContent;
+ // last week done (4 days): streak kept as is
+ prog.wk={w:weekAdd(W0,-7),d:[0,1,2,3].map(i=>weekAdd(W0,i-7))};prog.wstreak=5;weekState();wk.kept=prog.wstreak;
+ // last week on 2 days, or a gap of a whole week: a fresh start, with no "lost" message anywhere
+ prog.wk={w:weekAdd(W0,-7),d:[weekAdd(W0,-7),weekAdd(W0,-6)]};prog.wstreak=5;prog.wbest=5;weekState();wk.short={streak:prog.wstreak,best:prog.wbest};
+ prog.wk={w:weekAdd(W0,-14),d:[0,1,2,3].map(i=>weekAdd(W0,i-14))};prog.wstreak=3;weekState();wk.gap=prog.wstreak;
+ prog.wk={w:weekAdd(W0,-14),d:[0,1,2].map(i=>weekAdd(W0,i-14))};prog.wstreak=3;weekState();wk.gapShield=prog.wstreak;
+ renderProgBtn();wk.freshLine=document.getElementById('wkl').textContent;wk.freshNotes=notes();
+ // 4 weeks in a row unlocks Jungle Habit
+ setMode('normal');start();for(let f=0;f<5;f++)update(dt);delete prog.ach.week4;prog.wstreak=3;prog.wk={w:W0,d:others.slice(0,3)};{const ni=mon.on+1;caught(ni,vines[ni],vines[ni].L*.5)}wk.habit=!!prog.ach.week4;
+ // saved on the phone under crocSwing.prog
+ wk.saved=JSON.parse(localStorage.getItem('crocSwing.prog')).wk.w===W0;
+ out.wk=wk;}
 __out(out);
 `;
 let result;
@@ -246,6 +275,19 @@ check(/21 more bananas to pass Kemar for #1/.test(nt.unsent), 'a better run save
 check(nt.board === '🎯 13 more bananas to pass Gilly for #2 this week', 'the leaderboard shows who to pass next (' + nt.board + ')');
 check(nt.boardTop === '👑 You’re #1 this week. Keep the lead!', 'the leaderboard says when you lead (' + nt.boardTop + ')');
 check(nt.offline === '' && nt.overOff === '', 'no next-to-beat line when the shared board is unreachable');
+const wk = result.wk;
+check(wk.freshOk, 'weekly streak: old saves without week data start a fresh week (' + wk.fresh + ')');
+check(wk.menuDays === 0, 'weekly streak: the menu’s background monkey never counts a day');
+check(wk.today.length === 1 && /Day 1 of 4 this week/.test(wk.day1note), 'weekly streak: a real catch counts today once (' + j(wk.today) + ' ' + wk.day1note + ')');
+check(wk.goal.paid === 60 && wk.goal.streak === 1 && wk.goal.done === 1 && wk.goal.award && /Week goal done/.test(wk.goal.note), 'weekly streak: the 4th day pays 60 bananas, starts the streak and unlocks Jungle Regular (' + j(wk.goal) + ')');
+check(/One more day/.test(wk.day3note), 'weekly streak: day 3 says one more day to go (' + wk.day3note + ')');
+check(wk.shield.streak === 3 && wk.shield.best === 3 && /shield covered a missed day/.test(wk.shield.msg) && wk.shield.once && wk.shield.again === '', 'weekly streak: a 3-day week is covered by the banana shield, told once (' + j(wk.shield) + ')');
+check(/3 weeks in a row/.test(wk.line), 'weekly streak: the menu shows the streak (' + wk.line + ')');
+check(wk.kept === 5, 'weekly streak: a finished week keeps the streak');
+check(wk.short.streak === 0 && wk.short.best === 5 && wk.gap === 0 && wk.gapShield === 0, 'weekly streak: a short week or a missed week starts fresh, best kept (' + j(wk.short) + ')');
+check(!/lost|broke|miss(ed)? out/i.test(wk.freshLine + wk.freshNotes) && !/in a row/.test(wk.freshLine), 'weekly streak: never a "streak lost" message (' + wk.freshLine + ' ' + wk.freshNotes + ')');
+check(wk.habit, 'weekly streak: 4 weeks in a row unlocks Jungle Habit');
+check(wk.saved, 'weekly streak is saved in crocSwing.prog');
 
 const bad = checks.filter(c => !c[0]).length;
 console.log(`logic: ${checks.length - bad}/${checks.length} passed`);

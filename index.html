@@ -114,6 +114,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .zones button:disabled{opacity:.45;cursor:default}
 .zones svg{width:16px;height:16px}
 .priv{font-size:13px;opacity:.7;margin:14px auto 0;max-width:300px}
+.wkl{font-size:14px;font-weight:800;margin:12px 0 0;min-height:19px}
+.wkl:empty{display:none}
 .zl{font-size:14px;font-weight:700;opacity:.9;margin:2px 0 16px;min-height:21px}
 .btn{min-height:52px;padding:0 30px;border:0;border-radius:999px;background:var(--mango);color:#3b1d02;font:800 18px Nunito,sans-serif;cursor:pointer;box-shadow:0 5px 0 #b86d00,0 10px 22px rgba(0,0,0,.3);transition:transform .08s}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b86d00}
@@ -135,18 +137,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .ov{padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
 @media (max-height:920px){
   #menu h1{font-size:clamp(30px,8.4vw,46px)}
-  #menu .sub{margin:6px auto 10px;font-size:15px;line-height:1.35}
-  #menu .how{margin-bottom:10px;font-size:14px}
+  #menu .sub{margin:6px auto 8px;font-size:15px;line-height:1.35}
+  #menu .how{margin-bottom:6px;font-size:14px}
   #menu .how li{padding:2px 0;line-height:1.3}
   #menu .how svg{width:20px;height:20px}
-  #menu .name{margin-bottom:10px}
+  #menu .name{margin-bottom:8px}
   #menu .name input,#menu .modes button,#menu .zones button{height:40px}
   #menu .ml{margin-bottom:6px;font-size:13px;line-height:1.35}
-  #menu .zl{margin:0 0 10px}
+  #menu .zl{margin:0 0 5px}
   #menu .btn{min-height:48px}
-  #menu .row{margin-top:10px}
+  #menu .row{margin-top:8px}
   #menu .priv{margin-top:2px;font-size:12px;line-height:1.3}
-  #menu .row.sm:has(.kofi){margin-top:4px}
+  #menu .row.sm:has(.kofi){margin-top:2px}
+  #menu .wkl{margin:8px 0 -5px;font-size:13px;line-height:1.25;min-height:0}
   #menu .kofi{padding:6px 14px}
 }
 @media (max-height:700px){
@@ -188,6 +191,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
     <div class="zones" id="zones" role="group" aria-label="Start zone"></div>
     <div class="zl" id="zl">Zone 1: Sunrise Grove</div>
     <button class="btn" id="start">Start swinging</button>
+    <div class="wkl" id="wkl"></div>
     <div class="row sm"><button class="ghost share" id="toProg">Missions &amp; monkeys</button><button class="ghost" id="toBoard">Leaderboard</button></div>
     <div class="row sm"><button class="ghost" id="mute2">Sound on</button><button class="ghost" id="mus2">Music on</button><button class="ghost" id="quit1">Quit game</button></div>
     <div class="row sm"><a class="kofi" href="https://ko-fi.com/mangothemonkey" target="_blank" rel="noopener">🍌 Buy Mango a banana</a></div>
@@ -281,6 +285,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mango);outline-
 .bar2{height:8px;border-radius:9px;background:rgba(0,0,0,.35);margin:8px 0 4px;overflow:hidden}
 .bar2 i{display:block;height:100%;background:var(--mango);border-radius:9px}
 .mp{font-size:12px;opacity:.8;font-variant-numeric:tabular-nums}
+.wdots{display:flex;gap:5px;margin:10px 0 2px}
+.wdot{flex:1;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(0,0,0,.3);font-weight:800;font-size:13px;opacity:.8}
+.wdot.on{background:var(--mango);color:#3b1d02;opacity:1}
+.wdot.today{outline:2px solid var(--mango);outline-offset:1px;opacity:1}
+.wsh{font-size:13px;line-height:1.35;margin:8px 0 0;opacity:.9}
 .acard{display:flex;gap:10px;align-items:center;padding:8px 6px;border-radius:12px}
 .acard:nth-child(even){background:rgba(255,255,255,.04)}
 .aic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35);font-weight:800;color:#3b1d02}
@@ -800,7 +809,7 @@ function caught(ni,v,r){
   mon.on=ni;mon.r=Math.max(r,v.L*.45);waitT=0;warnedRise=false;mon.warned=false;mon.cT=t;
   const per=TAU/v.w;mon.grip0=mon.grip=(v.snap?per*1.6+.6:v.moss?per*1.7+.6:0)*(has('snow')?1.5:1);
   const perfect=r>v.L*PERF();streak=perfect?streak+1:0;swings++;
-  unlock('swing1');bump('swings',1);if(perfect){bump('perfects',1);bump('streak',streak,true);if(streak>=3)unlock('perf3')}
+  unlock('swing1');bump('swings',1);weekTick();if(perfect){bump('perfects',1);bump('streak',streak,true);if(streak>=3)unlock('perf3')}
   if(perfect){
     const b=Math.min(streak,3);bananas+=b;addFloat((streak>1?'Perfect x'+streak:'Perfect')+' +'+b,mon.x,mon.y-40,'#ffb02e');SFX.perfect();buzz('perfect');rings.push({x:mon.x,y:mon.y,b:t,gold:1});sparkle(mon.x,mon.y,10);
     if(streak>=FREN()){streak=0;startFrenzy()}
@@ -1560,7 +1569,9 @@ const ACH=[
   {id:'hc3',n:'Hardcore Legend',d:'Clear Zone 4 in Hardcore'},
   {id:'daily3',n:'Daily Regular',d:'Play the Daily Challenge on 3 different days',goal:3,stat:'dailyDays'},
   {id:'daily7',n:'Yaad Regular',d:'Play the Daily Challenge on 10 different days',goal:10,stat:'dailyDays'},
-  {id:'share',n:'Social Monkey',d:'Share your score'}
+  {id:'share',n:'Social Monkey',d:'Share your score'},
+  {id:'week1',n:'Jungle Regular',d:'Play on 4 days in one week'},
+  {id:'week4',n:'Jungle Habit',d:'Hit the week goal 4 weeks in a row',goal:4,stat:'wstreak'}
 ];
 const SKINS=[
   {id:'classic',n:'Mango',fur:'#7a4a2a',tail:'#6b3f22',face:'#e8b98a',ab:['The original','No ability, all skill']},
@@ -1585,7 +1596,7 @@ const MPOOL=[
   {k:'frenzy',t:[[1,30],[1,40],[2,80]],d:n=>n===1?'Trigger a Banana Frenzy':'Trigger '+n+' Banana Frenzies'},
   {k:'daily',t:[[1,20],[1,25],[1,30]],d:()=>'Play today’s Daily Challenge'}
 ];
-let prog=Object.assign({life:0,frenzies:0,bosses:0,dailyDays:[],ach:{},skin:'classic',mis:null},store.get('prog',{}));
+let prog=Object.assign({life:0,frenzies:0,bosses:0,dailyDays:[],ach:{},skin:'classic',mis:null,wk:null,wstreak:0,wbest:0,wdone:0,wnote:null},store.get('prog',{}));
 let runCleared=0;
 function saveProg(){store.set('prog',prog)}
 const skinOK=k=>!k.need||(k.need.life&&prog.life>=k.need.life)||(k.need.ach&&!!prog.ach[k.need.ach]);
@@ -1629,6 +1640,46 @@ function bump(k,v,best){
 function renderProgBtn(){
   const b=$('toProg');if(!b)return;const st=missionState(),n=todaysMissions().filter(m=>st.done[m.k]).length;
   b.textContent='Missions & monkeys · '+n+'/3';
+  renderWeekLine();
+}
+// ----- gentle weekly streak (research 2026-12-11 and 2026-12-25) -----
+// Play on 4 of the 7 days in a week (Monday to Sunday, Jamaica time) for +60 lifetime bananas.
+// Each week also has a banana shield: finish a week on 3 days and it covers the missing day, so the streak carries on.
+// A short week quietly starts a fresh streak: there is never a "streak lost" message.
+const WK_GOAL=4,WK_REWARD=60;
+const weekAdd=(w,n)=>{const d=new Date(w+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+function weekState(){
+  const now=jmWeek();
+  if(!prog.wk||!Array.isArray(prog.wk.d)||prog.wk.w!==now){
+    const old=prog.wk&&Array.isArray(prog.wk.d)?prog.wk:null;
+    if(old&&old.w<now){
+      const last=old.w===weekAdd(now,-7),n=old.d.length;
+      if(last&&n===WK_GOAL-1){prog.wstreak++;prog.wbest=Math.max(prog.wbest,prog.wstreak);prog.wnote='shield'}
+      else if(!(last&&n>=WK_GOAL))prog.wstreak=0;
+    }
+    prog.wk={w:now,d:[]};saveProg();
+  }
+  return prog.wk;
+}
+// a day counts once Mango catches a vine in a real run, in any mode
+function weekTick(){
+  if(state==='menu')return;
+  const st=weekState(),d=jmDay();
+  if(prog.wstreak>=4)unlock('week4'); // a shield-kept week can complete the streak
+  if(st.d.includes(d))return;
+  st.d=st.d.concat(d).slice(-7);const n=st.d.length;
+  if(n===WK_GOAL){
+    prog.wstreak++;prog.wbest=Math.max(prog.wbest,prog.wstreak);prog.wdone++;saveProg();
+    notify('Week goal done! You played 4 days this week (+'+WK_REWARD+' bananas)');addLife(WK_REWARD);
+    unlock('week1');if(prog.wstreak>=4)unlock('week4');
+  }else{saveProg();if(n<WK_GOAL)notify(n===WK_GOAL-1?'Day 3 of 4 this week. One more day for the week goal!':'Day '+n+' of 4 this week')}
+  renderProgBtn();
+}
+function weekDots(st){const out=[];for(let i=0;i<7;i++){const d=weekAdd(st.w,i);out.push({d,on:st.d.includes(d),today:d===jmDay(),l:'MTWTFSS'[i]})}return out}
+function renderWeekLine(){
+  const e=$('wkl');if(!e)return;const st=weekState(),n=Math.min(WK_GOAL,st.d.length);
+  e.textContent='🗓️ This week: '+(n>=WK_GOAL?'goal done!':n+' of 4 days')+(prog.wstreak>0?' · 🔥 '+prog.wstreak+(prog.wstreak===1?' week':' weeks')+' in a row':'');
+  if(prog.wnote==='shield'){prog.wnote=null;saveProg();notify('🛡️ Your banana shield covered a missed day last week. Streak kept!')}
 }
 // ----- the panel -----
 let progTab='m';
@@ -1646,7 +1697,20 @@ function renderProg(){
       const bar=el('div','bar2'),fill=el('i');fill.style.width=(p/m.n*100)+'%';bar.append(fill);
       c.append(top,bar,el('span','mp',p+' / '+m.n));body.append(c);
     }
-    body.append(el('p','mnote','Mission bananas count toward lifetime bananas, which unlock monkeys. They don’t change leaderboard scores.'));
+    // the weekly goal
+    const wk=weekState(),wn=wk.d.length,wdone=wn>=WK_GOAL;
+    body.append(el('p','mnote','This week · Monday to Sunday'));
+    const wc=el('div','mcard wcard'+(wdone?' done':''));
+    const wt=el('div','mtop');wt.append(el('b',null,'Play on 4 days this week'),el('span','mrw',wdone?'Done':'+'+WK_REWARD+' bananas'));
+    const dots=el('div','wdots');
+    for(const x of weekDots(wk)){const s=el('span','wdot'+(x.on?' on':'')+(x.today?' today':''),x.on?'✓':x.l);s.title=x.d;dots.append(s)}
+    dots.setAttribute('aria-label',Math.min(wn,7)+' of 7 days played this week');
+    const wbar=el('div','bar2'),wf=el('i');wf.style.width=(Math.min(WK_GOAL,wn)/WK_GOAL*100)+'%';wbar.append(wf);
+    wc.append(wt,dots,wbar,el('span','mp',Math.min(WK_GOAL,wn)+' / 4 days'));
+    wc.append(el('p','wsh','🛡️ Banana shield: finish the week on 3 days and it covers the missing day, so your streak carries on. A new shield every Monday.'));
+    wc.append(el('p','wsh',prog.wstreak>0?'🔥 '+prog.wstreak+(prog.wstreak===1?' week':' weeks')+' in a row'+(prog.wbest>prog.wstreak?' · best '+prog.wbest:''):'🔥 Hit the week goal to start a streak.'));
+    body.append(wc);
+    body.append(el('p','mnote','Mission and week bananas count toward lifetime bananas, which unlock monkeys. They don’t change leaderboard scores.'));
   }else if(progTab==='a'){
     const n=ACH.filter(a=>prog.ach[a.id]).length;body.append(el('p','mnote',n+' of '+ACH.length+' awards'));
     for(const a of ACH){
@@ -1727,7 +1791,7 @@ $('quit1').addEventListener('click',quitGame);
 $('quit2').addEventListener('click',quitGame);
 $('byeBack').addEventListener('click',()=>{$('bye').hidden=true;stopped=false;try{ac&&ac.resume()}catch(e){}last=performance.now();requestAnimationFrame(loop);toMenu()});
 // ---------- update notice: GitHub Pages and phones cache the old page for a few minutes ----------
-const VERSION='2026.12.18-1';
+const VERSION='2026.12.25-1';
 let updateReady=false;
 function updToast(){$('upd').hidden=!(updateReady&&['menu','over','paused','won'].includes(state))}
 async function checkUpdate(){
